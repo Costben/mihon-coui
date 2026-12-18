@@ -20,8 +20,34 @@ dependencyResolutionManagement {
 
     @Suppress("UnstableApiUsage")
     repositories {
-        google()
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+                includeGroup("org.chromium.net")
+            }
+        }
         mavenCentral()
+        // COUI 17: prefer local ../coui/build/repository/local, fallback to Costben/coui17 maven-repo
+        val localCouiRepo = rootDir.parentFile.resolve("coui/build/repository/local")
+        val forceRemoteCoui = providers.gradleProperty("coui.useRemote").orNull.equals("true", ignoreCase = true)
+        exclusiveContent {
+            forRepository {
+                maven {
+                    if (localCouiRepo.isDirectory && !forceRemoteCoui) {
+                        name = "localCouiRepo"
+                        url = uri(localCouiRepo)
+                    } else {
+                        name = "coui17MavenRepo"
+                        url = uri("https://raw.githubusercontent.com/Costben/coui17/maven-repo/coui-repo")
+                    }
+                }
+            }
+            filter {
+                includeGroup("io.github.costben.coui17")
+            }
+        }
         maven(url = "https://www.jitpack.io")
     }
 }

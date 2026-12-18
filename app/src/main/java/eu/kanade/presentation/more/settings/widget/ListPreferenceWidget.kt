@@ -4,15 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,8 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.basic.HorizontalDivider
+import io.github.suqi8.coui.kmp.basic.RadioButton
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.squircle.SquircleShape
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
+import tachiyomi.presentation.core.components.material.CouiDialogSectionLabel
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -66,45 +70,50 @@ fun <T> ListPreferenceDialog(
     onDismissRequest: () -> Unit,
     message: String? = null,
 ) {
-    AlertDialog(
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
-        title = title?.let { { Text(text = it) } },
-        text = {
-            Column {
-                if (message != null) PreferenceDialogMessage(message)
-                Box(modifier = Modifier.weight(1f, fill = false)) {
-                    val state = rememberLazyListState()
-                    ScrollbarLazyColumn(state = state) {
-                        entries.forEach { current ->
-                            val isSelected = value == current.key
-                            item {
-                                DialogRow(
-                                    label = current.value,
-                                    isSelected = isSelected,
-                                    onSelected = {
-                                        onValueChange(current.key)
-                                        onDismissRequest()
-                                    },
-                                )
-                            }
+        title = title,
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismissRequest,
+        ),
+    ) {
+        Column {
+            if (message != null) PreferenceDialogMessage(message)
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(max = 360.dp),
+            ) {
+                val state = rememberLazyListState()
+                ScrollbarLazyColumn(state = state) {
+                    entries.forEach { current ->
+                        val isSelected = value == current.key
+                        item {
+                            DialogRow(
+                                label = current.value,
+                                isSelected = isSelected,
+                                onSelected = {
+                                    onValueChange(current.key)
+                                    onDismissRequest()
+                                },
+                            )
                         }
                     }
-                    if (state.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
-                    if (state.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
                 }
+                if (state.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
+                if (state.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
 internal fun PreferenceDialogMessage(message: String) {
-    Text(text = message, modifier = Modifier.padding(bottom = 8.dp))
+    CouiDialogSectionLabel(
+        text = message,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 @Composable
@@ -116,10 +125,10 @@ private fun DialogRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(SquircleShape(14.dp))
             .selectable(
                 selected = isSelected,
-                onClick = { if (!isSelected) onSelected() },
+                onClick = onSelected,
             )
             .fillMaxWidth()
             .minimumInteractiveComponentSize(),
@@ -131,7 +140,8 @@ private fun DialogRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge.merge(),
-            modifier = Modifier.padding(start = 24.dp),
+            color = COUITheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 18.dp),
         )
     }
 }

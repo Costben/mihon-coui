@@ -28,6 +28,9 @@ dependencies {
     api(projects.i18n)
     implementation(projects.icons.materialSymbols)
 
+    // COUI 17
+    api(libs.bundles.coui)
+
     // Compose
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)

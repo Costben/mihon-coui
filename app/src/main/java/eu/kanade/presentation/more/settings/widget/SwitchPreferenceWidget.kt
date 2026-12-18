@@ -1,14 +1,20 @@
 package eu.kanade.presentation.more.settings.widget
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.more.settings.LocalPreferenceCardListPosition
+import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Preview
 
@@ -18,25 +24,32 @@ fun SwitchPreferenceWidget(
     title: String,
     subtitle: String? = null,
     icon: ImageVector? = null,
+    iconTint: Color = COUITheme.colorScheme.primary,
     checked: Boolean = false,
     enabled: Boolean = true,
     onCheckedChanged: (Boolean) -> Unit,
 ) {
-    TextPreferenceWidget(
-        modifier = modifier,
+    val highlighted = LocalPreferenceHighlighted.current
+    val cardListPosition = LocalPreferenceCardListPosition.current
+
+    SwitchPreference(
+        checked = checked,
+        onCheckedChange = onCheckedChanged,
         title = title,
-        subtitle = subtitle,
-        icon = icon,
-        widget = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                modifier = Modifier.padding(start = TrailingWidgetBuffer),
-            )
+        summary = subtitle?.takeIf { it.isNotBlank() },
+        startAction = icon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    tint = iconTint,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         },
+        cardListPosition = cardListPosition,
         enabled = enabled,
-        onPreferenceClick = { onCheckedChanged(!checked) },
+        modifier = modifier.highlightBackground(highlighted),
     )
 }
 
@@ -56,16 +69,6 @@ private fun SwitchPreferenceWidgetPreview() {
                 SwitchPreferenceWidget(
                     title = "Text preference",
                     subtitle = "Text preference summary",
-                    checked = false,
-                    onCheckedChanged = {},
-                )
-                SwitchPreferenceWidget(
-                    title = "Text preference no summary",
-                    checked = false,
-                    onCheckedChanged = {},
-                )
-                SwitchPreferenceWidget(
-                    title = "Another text preference no summary",
                     checked = false,
                     onCheckedChanged = {},
                 )

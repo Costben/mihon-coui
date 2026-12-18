@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
+import mihon.core.navigation.armExpandOrigin
+import mihon.core.navigation.expandOrigin
+import mihon.core.navigation.rememberExpandOrigin
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
@@ -80,12 +83,15 @@ fun MangaCompactGridItem(
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
 ) {
+    val coverOrigin = rememberExpandOrigin(10.dp)
     GridItemSelectable(
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
+        modifier = Modifier.armExpandOrigin(coverOrigin),
     ) {
         MangaGridCover(
+            modifier = Modifier.expandOrigin(coverOrigin),
             cover = {
                 MangaCover.Book(
                     modifier = Modifier
@@ -186,13 +192,16 @@ fun MangaComfortableGridItem(
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
+    val coverOrigin = rememberExpandOrigin(10.dp)
     GridItemSelectable(
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
+        modifier = Modifier.armExpandOrigin(coverOrigin),
     ) {
         Column {
             MangaGridCover(
+                modifier = Modifier.expandOrigin(coverOrigin),
                 cover = {
                     MangaCover.Book(
                         modifier = Modifier
@@ -339,8 +348,10 @@ fun MangaListItem(
     coverAlpha: Float = 1f,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
+    val coverOrigin = rememberExpandOrigin(10.dp)
     Row(
         modifier = Modifier
+            .armExpandOrigin(coverOrigin)
             .selectedBackground(isSelected)
             .height(56.dp)
             .combinedClickable(
@@ -353,6 +364,7 @@ fun MangaListItem(
         MangaCover.Square(
             modifier = Modifier
                 .fillMaxHeight()
+                .expandOrigin(coverOrigin)
                 .alpha(coverAlpha),
             data = coverData,
         )

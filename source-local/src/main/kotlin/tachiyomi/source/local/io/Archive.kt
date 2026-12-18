@@ -10,4 +10,7 @@ object Archive {
     fun isSupported(file: UniFile): Boolean {
         return file.extension?.lowercase() in SUPPORTED_ARCHIVE_TYPES
     }
+
+    internal fun isSupportedName(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in SUPPORTED_ARCHIVE_TYPES
 }

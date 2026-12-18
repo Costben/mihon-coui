@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,7 +36,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.browse.components.ExtensionIcon
@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
+import io.github.suqi8.coui.kmp.basic.SmallTitle
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ExtensionStore
@@ -530,15 +531,12 @@ private fun ExtensionHeader(
     action: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier = modifier.padding(horizontal = MaterialTheme.padding.medium),
+        modifier = modifier.padding(end = MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        SmallTitle(
             text = text,
-            modifier = Modifier
-                .padding(vertical = 8.dp)
-                .weight(1f),
-            style = MaterialTheme.typography.header,
+            modifier = Modifier.weight(1f),
         )
         action()
     }
@@ -576,49 +574,44 @@ private fun ExtensionNotLoadedDialog(
     onClickUninstall: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    AlertDialog(
-        title = {
-            Text(text = stringResource(MR.strings.ext_not_loaded_dialog))
-        },
-        text = {
+    CouiAlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(MR.strings.ext_not_loaded_dialog),
+        summary = stringResource(reason.descriptionRes),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.ext_uninstall),
+            onClick = onClickUninstall,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_ok),
+            recommended = true,
+            onClick = onDismissRequest,
+        ),
+    ) {
+        if (reason is Extension.NotLoaded.Reason.Failed) {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                Text(text = stringResource(reason.descriptionRes))
+                Text(
+                    text = reason.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                )
 
-                if (reason is Extension.NotLoaded.Reason.Failed) {
-                    Text(
-                        text = reason.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    val context = LocalContext.current
-                    TextButton(
-                        onClick = {
-                            context.copyToClipboard(
-                                label = context.stringResource(MR.strings.ext_copy_stacktrace),
-                                content = reason.stackTrace,
-                            )
-                        },
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        Text(text = stringResource(MR.strings.ext_copy_stacktrace))
-                    }
+                val context = LocalContext.current
+                TextButton(
+                    onClick = {
+                        context.copyToClipboard(
+                            label = context.stringResource(MR.strings.ext_copy_stacktrace),
+                            content = reason.stackTrace,
+                        )
+                    },
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Text(text = stringResource(MR.strings.ext_copy_stacktrace))
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClickUninstall) {
-                Text(text = stringResource(MR.strings.ext_uninstall))
-            }
-        },
-        onDismissRequest = onDismissRequest,
-    )
+        }
+    }
 }
 
 @Composable
@@ -627,24 +620,19 @@ private fun ExtensionTrustDialog(
     onClickDismiss: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    AlertDialog(
-        title = {
-            Text(text = stringResource(MR.strings.untrusted_extension))
-        },
-        text = {
-            Text(text = stringResource(MR.strings.untrusted_extension_message))
-        },
-        confirmButton = {
-            TextButton(onClick = onClickConfirm) {
-                Text(text = stringResource(MR.strings.ext_trust))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClickDismiss) {
-                Text(text = stringResource(MR.strings.ext_uninstall))
-            }
-        },
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
+        title = stringResource(MR.strings.untrusted_extension),
+        summary = stringResource(MR.strings.untrusted_extension_message),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.ext_uninstall),
+            onClick = onClickDismiss,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.ext_trust),
+            recommended = true,
+            onClick = onClickConfirm,
+        ),
     )
 }
 
@@ -652,19 +640,15 @@ private fun ExtensionTrustDialog(
 fun UnsupportedExtensionDialog(
     onDismissRequest: () -> Unit,
 ) {
-    AlertDialog(
-        title = {
-            Text(text = stringResource(MR.strings.ext_unsupported))
-        },
-        text = {
-            Text(text = stringResource(MR.strings.ext_unsupported_install_message))
-        },
-        confirmButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
+        title = stringResource(MR.strings.ext_unsupported),
+        summary = stringResource(MR.strings.ext_unsupported_install_message),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_ok),
+            recommended = true,
+            onClick = onDismissRequest,
+        ),
     )
 }
 
@@ -677,51 +661,36 @@ fun PrivateExtensionUninstallDialog(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    AlertDialog(
-        modifier = Modifier
-            .padding(horizontal = 32.dp)
-            .fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = {
-            Text(text = stringResource(MR.strings.ext_confirm_uninstall))
-        },
-        text = {
-            Row(
-                modifier = Modifier.padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ExtensionIcon(
-                    extension = extension,
-                    modifier = Modifier.size(40.dp),
-                )
-                Text(
-                    text = extension.name,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm()
-                    onDismissRequest()
-                },
-            ) {
-                Text(text = stringResource(MR.strings.ext_uninstall))
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismissRequest,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
-            ) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
-    )
+        title = stringResource(MR.strings.ext_confirm_uninstall),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismissRequest,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.ext_uninstall),
+            recommended = true,
+            onClick = {
+                onConfirm()
+                onDismissRequest()
+            },
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ExtensionIcon(
+                extension = extension,
+                modifier = Modifier.size(40.dp),
+            )
+            Text(
+                text = extension.name,
+                color = COUITheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
 }

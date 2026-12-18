@@ -3,10 +3,7 @@ package eu.kanade.presentation.reader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ContentCopy
 import mihon.icons.materialsymbols.rounded.Photo
@@ -22,6 +20,7 @@ import mihon.icons.materialsymbols.rounded.Save
 import mihon.icons.materialsymbols.rounded.Share
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ActionButton
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -91,20 +90,17 @@ private fun SetCoverDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        text = {
-            Text(stringResource(MR.strings.confirm_set_image_as_cover))
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(MR.strings.action_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(MR.strings.action_cancel))
-            }
-        },
+    CouiAlertDialog(
         onDismissRequest = onDismiss,
+        summary = stringResource(MR.strings.confirm_set_image_as_cover),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismiss,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_ok),
+            recommended = true,
+            onClick = onConfirm,
+        ),
     )
 }

@@ -15,8 +15,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
+import tachiyomi.presentation.core.components.material.CouiExtendedFloatingOrb
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -147,7 +147,7 @@ fun MigrationConfigScreen(mangaIds: List<Long>) {
             )
         },
         floatingActionButton = {
-            SmallExtendedFloatingActionButton(
+            CouiExtendedFloatingOrb(
                 text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
                 icon = {
                     Icon(imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward, contentDescription = null)

@@ -81,6 +81,12 @@ data class MigrationListRoute(
 data object SourcesFilterRoute : NavKey
 
 @Serializable
+data object LocalBrowserSettingsRoute : NavKey
+
+@Serializable
+data class RemoteComicConnectionRoute(val protocolId: String) : NavKey
+
+@Serializable
 data class SourcePreferencesRoute(val sourceId: Long) : NavKey
 
 @Serializable

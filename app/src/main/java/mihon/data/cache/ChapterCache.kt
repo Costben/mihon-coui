@@ -10,7 +10,9 @@ import eu.kanade.tachiyomi.ui.reader.model.DownloadStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -35,7 +37,7 @@ import kotlin.time.Duration.Companion.hours
 class ChapterCache(
     private val context: Context,
     private val json: Json,
-    @AppCoroutineScope scope: CoroutineScope,
+    @AppCoroutineScope private val scope: CoroutineScope,
 ) {
 
     private val root = File(context.cacheDir, "chapter_cache")
@@ -92,6 +94,33 @@ class ChapterCache(
 
     suspend fun removeImage(imageUrl: String) {
         images.remove(imageUrl)
+    }
+
+    fun openCachedImage(imageUrl: String): InputStream? = runBlocking {
+        openImage(imageUrl)
+    }
+
+    fun prefetchImage(imageUrl: String, open: () -> InputStream) {
+        runBlocking {
+            if (openImage(imageUrl)?.use { true } == true) return@runBlocking
+            try {
+                images.put(imageUrl) { out ->
+                    open().use { input ->
+                        input.copyTo(out)
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                logcat(LogPriority.WARN, error) { "Failed to prefetch remote image into ChapterCache" }
+            }
+        }
+    }
+
+    fun removeCachedImage(imageUrl: String) {
+        scope.launch(Dispatchers.IO + NonCancellable) {
+            removeImage(imageUrl)
+        }
     }
 
     /**

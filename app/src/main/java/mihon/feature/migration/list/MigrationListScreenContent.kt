@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +36,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.CouiMenuAction
+import eu.kanade.presentation.components.CouiOverlayMenu
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
@@ -334,47 +333,49 @@ private fun MigrationListItemAction(
                 }
             }
             MigratingManga.SearchResult.NotFound, is MigratingManga.SearchResult.Success -> {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.MoreVert,
-                        contentDescription = null,
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = closeMenu,
-                    offset = DpOffset(8.dp, (-56).dp),
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(MR.strings.migrationListScreen_searchManuallyActionLabel)) },
-                        onClick = {
-                            closeMenu()
-                            onSearchManually()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(MR.strings.migrationListScreen_skipActionLabel)) },
-                        onClick = {
-                            closeMenu()
-                            onSkip()
-                        },
-                    )
-                    if (result is MigratingManga.SearchResult.Success) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(MR.strings.migrationListScreen_migrateNowActionLabel)) },
-                            onClick = {
-                                closeMenu()
-                                onMigrate()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(MR.strings.migrationListScreen_copyNowActionLabel)) },
-                            onClick = {
-                                closeMenu()
-                                onCopy()
-                            },
+                Box {
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.MoreVert,
+                            contentDescription = null,
                         )
                     }
+                    CouiOverlayMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = closeMenu,
+                        actions = buildList {
+                            add(
+                                CouiMenuAction(
+                                    title = stringResource(MR.strings.migrationListScreen_searchManuallyActionLabel),
+                                    groupKey = "search",
+                                    onClick = onSearchManually,
+                                ),
+                            )
+                            add(
+                                CouiMenuAction(
+                                    title = stringResource(MR.strings.migrationListScreen_skipActionLabel),
+                                    groupKey = "search",
+                                    onClick = onSkip,
+                                ),
+                            )
+                            if (result is MigratingManga.SearchResult.Success) {
+                                add(
+                                    CouiMenuAction(
+                                        title = stringResource(MR.strings.migrationListScreen_migrateNowActionLabel),
+                                        groupKey = "apply",
+                                        onClick = onMigrate,
+                                    ),
+                                )
+                                add(
+                                    CouiMenuAction(
+                                        title = stringResource(MR.strings.migrationListScreen_copyNowActionLabel),
+                                        groupKey = "apply",
+                                        onClick = onCopy,
+                                    ),
+                                )
+                            }
+                        },
+                    )
                 }
             }
         }

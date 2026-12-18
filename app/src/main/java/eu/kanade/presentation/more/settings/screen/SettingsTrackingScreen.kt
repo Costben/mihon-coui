@@ -8,19 +8,18 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
+import tachiyomi.presentation.core.components.material.CouiDialogTextField
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -219,91 +218,61 @@ data object SettingsTrackingScreen : SearchableSettings {
         var processing by remember { mutableStateOf(false) }
         var inputError by remember { mutableStateOf(false) }
 
-        AlertDialog(
+        CouiAlertDialog(
             onDismissRequest = onDismissRequest,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(MR.strings.login_title, tracker.name),
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = onDismissRequest) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
-                            contentDescription = stringResource(MR.strings.action_close),
+            title = stringResource(MR.strings.login_title, tracker.name),
+            dismissButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_cancel),
+                onClick = onDismissRequest,
+            ),
+            confirmButton = DialogButtonBarAction(
+                text = stringResource(if (processing) MR.strings.logging_in else MR.strings.login),
+                enabled = !processing && username.text.isNotBlank() && password.text.isNotBlank(),
+                recommended = true,
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        processing = true
+                        val result = checkLogin(
+                            context = context,
+                            tracker = tracker,
+                            username = username.text.toString(),
+                            password = password.text.toString(),
                         )
+                        inputError = !result
+                        if (result) onDismissRequest()
+                        processing = false
                     }
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentType = ContentType.Username + ContentType.EmailAddress },
-                        state = username,
-                        label = { Text(text = stringResource(uNameStringRes)) },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        isError = inputError && !processing,
-                    )
+                },
+            ),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CouiDialogTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentType = ContentType.Username + ContentType.EmailAddress },
+                    state = username,
+                    label = stringResource(uNameStringRes),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    isError = inputError && !processing,
+                )
 
-                    var hidePassword by remember { mutableStateOf(true) }
-                    OutlinedSecureTextField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentType = ContentType.Password },
-                        state = password,
-                        label = { Text(text = stringResource(MR.strings.password)) },
-                        trailingIcon = {
-                            IconButton(onClick = { hidePassword = !hidePassword }) {
-                                Icon(
-                                    imageVector = if (hidePassword) {
-                                        MaterialSymbols.RoundedFilled.Visibility
-                                    } else {
-                                        MaterialSymbols.RoundedFilled.VisibilityOff
-                                    },
-                                    contentDescription = null,
-                                )
-                            }
-                        },
-                        textObfuscationMode = if (hidePassword) {
-                            TextObfuscationMode.Hidden
-                        } else {
-                            TextObfuscationMode.Visible
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                        isError = inputError && !processing,
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !processing && username.text.isNotBlank() && password.text.isNotBlank(),
-                    onClick = {
-                        scope.launch(Dispatchers.IO) {
-                            processing = true
-                            val result = checkLogin(
-                                context = context,
-                                tracker = tracker,
-                                username = username.text.toString(),
-                                password = password.text.toString(),
-                            )
-                            inputError = !result
-                            if (result) onDismissRequest()
-                            processing = false
-                        }
-                    },
-                ) {
-                    val id = if (processing) MR.strings.logging_in else MR.strings.login
-                    Text(text = stringResource(id))
-                }
-            },
-        )
+                CouiDialogTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentType = ContentType.Password },
+                    state = password,
+                    label = stringResource(MR.strings.password),
+                    showClearButton = false,
+                    showPasswordToggle = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    isError = inputError && !processing,
+                )
+            }
+        }
     }
 
     private suspend fun checkLogin(
@@ -329,39 +298,22 @@ data object SettingsTrackingScreen : SearchableSettings {
         onDismissRequest: () -> Unit,
     ) {
         val context = LocalContext.current
-        AlertDialog(
+        CouiAlertDialog(
             onDismissRequest = onDismissRequest,
-            title = {
-                Text(
-                    text = stringResource(MR.strings.logout_title, tracker.name),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall)) {
-                    OutlinedButton(
-                        modifier = Modifier.weight(1f),
-                        onClick = onDismissRequest,
-                    ) {
-                        Text(text = stringResource(MR.strings.action_cancel))
-                    }
-                    Button(
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            tracker.logout()
-                            onDismissRequest()
-                            context.toast(MR.strings.logout_success)
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                    ) {
-                        Text(text = stringResource(MR.strings.logout))
-                    }
-                }
-            },
+            title = stringResource(MR.strings.logout_title, tracker.name),
+            dismissButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_cancel),
+                onClick = onDismissRequest,
+            ),
+            confirmButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.logout),
+                recommended = true,
+                onClick = {
+                    tracker.logout()
+                    onDismissRequest()
+                    context.toast(MR.strings.logout_success)
+                },
+            ),
         )
     }
 }

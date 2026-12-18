@@ -2,7 +2,6 @@ package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -25,7 +24,8 @@ fun ReaderTopBar(
 ) {
     AppBar(
         modifier = modifier,
-        backgroundColor = Color.Transparent,
+        backgroundColor = null,
+        scrollFractionProvider = { 1f },
         title = mangaTitle,
         subtitle = chapterTitle,
         navigateUp = navigateUp,

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,7 +42,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.CouiMenuAction
+import eu.kanade.presentation.components.CouiOverlayMenu
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -404,54 +404,58 @@ private fun DownloadQueueItemMenu(
                 contentDescription = stringResource(MR.strings.action_menu),
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
-            if (canMoveToTop) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(MR.strings.action_move_to_top)) },
-                    onClick = {
-                        closeMenu()
-                        onMove(true)
-                    },
+        CouiOverlayMenu(
+            expanded = expanded,
+            onDismissRequest = closeMenu,
+            actions = buildList {
+                if (canMoveToTop) {
+                    add(
+                        CouiMenuAction(
+                            title = stringResource(MR.strings.action_move_to_top),
+                            groupKey = "move",
+                            onClick = { onMove(true) },
+                        ),
+                    )
+                }
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.action_move_to_top_all_for_series),
+                        groupKey = "move",
+                        onClick = { onMoveSeries(true) },
+                    ),
                 )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.action_move_to_top_all_for_series)) },
-                onClick = {
-                    closeMenu()
-                    onMoveSeries(true)
-                },
-            )
-            if (canMoveToBottom) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(MR.strings.action_move_to_bottom)) },
-                    onClick = {
-                        closeMenu()
-                        onMove(false)
-                    },
+                if (canMoveToBottom) {
+                    add(
+                        CouiMenuAction(
+                            title = stringResource(MR.strings.action_move_to_bottom),
+                            groupKey = "move",
+                            onClick = { onMove(false) },
+                        ),
+                    )
+                }
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.action_move_to_bottom_all_for_series),
+                        groupKey = "move",
+                        onClick = { onMoveSeries(false) },
+                    ),
                 )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.action_move_to_bottom_all_for_series)) },
-                onClick = {
-                    closeMenu()
-                    onMoveSeries(false)
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.action_cancel)) },
-                onClick = {
-                    closeMenu()
-                    onCancel()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.cancel_all_for_series)) },
-                onClick = {
-                    closeMenu()
-                    onCancelSeries()
-                },
-            )
-        }
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.action_cancel),
+                        groupKey = "cancel",
+                        onClick = onCancel,
+                    ),
+                )
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.cancel_all_for_series),
+                        groupKey = "cancel",
+                        onClick = onCancelSeries,
+                    ),
+                )
+            },
+        )
     }
 }
 

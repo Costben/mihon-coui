@@ -30,6 +30,14 @@ dependencies {
     implementation(libs.bundles.serialization)
 
     implementation(libs.jsoup)
+    implementation(libs.smbj)
+    implementation(libs.image.decoder)
 
     implementation(libs.kotlinx.datetime)
+
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.okhttp.mockWebServer)
+    testImplementation(libs.okhttp.tls)
+    testImplementation("org.json:json:20250517")
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

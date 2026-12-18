@@ -91,3 +91,8 @@
     public <init>();
     public void destroy();
 }
+
+# COUI ColorOS runtime reflection / OEM hooks
+-dontwarn com.oplus.**
+-dontwarn com.coui.**
+-keep class org.lsposed.hiddenapibypass.** { *; }

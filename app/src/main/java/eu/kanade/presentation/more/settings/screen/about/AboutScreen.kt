@@ -4,29 +4,44 @@ import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.suqi8.coui.kmp.basic.Button
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator
+import io.github.suqi8.coui.kmp.basic.Text as CouiText
+import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.LogoHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.isFossBuildType
@@ -71,6 +86,7 @@ fun AboutScreen() {
     val backVisibility = LocalBackButtonVisibility.current
     val navigator = LocalNavigator.current
     var isCheckingUpdates by remember { mutableStateOf(false) }
+    var showChangelogSheet by remember { mutableStateOf(false) }
     val crashLogUtil = remember { context.appGraph.crashLogUtil }
     val is24HourSystem = rememberIs24HourSystem()
 
@@ -117,8 +133,7 @@ fun AboutScreen() {
                         widget = {
                             AnimatedVisibility(visible = isCheckingUpdates) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(28.dp),
-                                    strokeWidth = 3.dp,
+                                    size = 24.dp,
                                 )
                             }
                         },
@@ -149,13 +164,12 @@ fun AboutScreen() {
                 }
             }
 
-            if (!BuildConfig.DEBUG) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.whats_new),
-                        onPreferenceClick = { uriHandler.openUri(RELEASE_URL) },
-                    )
-                }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.whats_new),
+                    subtitle = "Mihon COUI 17 · ${getVersionName(buildTime = null)}",
+                    onPreferenceClick = { showChangelogSheet = true },
+                )
             }
 
             item {
@@ -207,9 +221,130 @@ fun AboutScreen() {
                     LinkIcon(
                         label = "GitHub",
                         icon = SimpleIcons.Github,
-                        url = "https://github.com/mihonapp",
+                        url = "https://github.com/Costben/coui17",
                     )
                 }
+            }
+        }
+    }
+
+    OverlayBottomSheet(
+        show = showChangelogSheet,
+        onDismissRequest = { showChangelogSheet = false },
+        title = stringResource(MR.strings.whats_new),
+        subtitle = "Mihon COUI 17 · ${getVersionName(buildTime = null)}",
+    ) {
+        CouiChangelogSheetContent(
+            versionLabel = getVersionName(buildTime = getFormattedBuildTime(context)),
+            onOpenCouiRepo = { uriHandler.openUri("https://github.com/Costben/coui17") },
+        )
+    }
+}
+
+private data class CouiChangelogSection(
+    val title: String,
+    val items: List<String>,
+)
+
+@Composable
+private fun CouiChangelogSheetContent(
+    versionLabel: String,
+    onOpenCouiRepo: () -> Unit,
+) {
+    val sections = remember {
+        listOf(
+            CouiChangelogSection(
+                title = "ColorOS 17 全链路 UI 迁移",
+                items = listOf(
+                    "接入 COUI 17 悬浮液态玻璃底栏、多选悬浮工具栏、24dp 超椭圆分组卡片与 0.33dp 内嵌分割线。",
+                    "将弹窗、底部面板与右上角菜单统一迁移至 OverlayDialog / OverlayBottomSheet / OverlayListPopup。",
+                    "「更多」页面图标升级为 COUI 17 双色面性分级透明风格，搭配语义色板与 COUI 悬浮球按钮。",
+                ),
+            ),
+            CouiChangelogSection(
+                title = "漫画详情页与交互细节",
+                items = listOf(
+                    "重做主次分离胶囊坞（「在书架中」高亮胶囊 +「即将更新 / 进度记录 / WebView」三联操作卡片）。",
+                    "集成「一镜到底」封面展开动画与 320ms ColorOS 17 预测性返回手势（平滑回退圆角渐变）。",
+                    "顶部下拉刷新反馈微胶囊抬升至悬浮底栏上方，避免遮挡导航操作。",
+                ),
+            ),
+            CouiChangelogSection(
+                title = "前端库与上游基线",
+                items = listOf(
+                    "前端 UI 库：Costben/coui17（基于 suqi8/coui 并借鉴 ItosEO/COUI-Kit）。",
+                    "应用核心基线：Mihon v${BuildConfig.VERSION_NAME}。",
+                ),
+            ),
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CouiText(
+                text = "当前版本：$versionLabel",
+                fontSize = 13.sp,
+                color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+
+            sections.forEach { section ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CouiText(
+                            text = section.title,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = COUITheme.colorScheme.onSurface,
+                        )
+                        section.items.forEach { line ->
+                            CouiText(
+                                text = "• $line",
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = onOpenCouiRepo,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                color = COUITheme.colorScheme.primary,
+            ),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                CouiText(
+                    text = "查看 COUI 17 前端库 (Costben/coui17)",
+                    color = COUITheme.colorScheme.onPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }

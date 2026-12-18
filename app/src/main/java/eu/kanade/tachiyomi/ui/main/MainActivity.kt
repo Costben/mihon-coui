@@ -14,6 +14,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -111,6 +113,7 @@ import mihon.core.metro.metroGraph
 import mihon.core.migration.Migrator
 import mihon.core.navigation.AssistContentManager
 import mihon.core.navigation.BrowseSourceRoute
+import mihon.core.navigation.CouiNavigatorDisplay
 import mihon.core.navigation.DeepLinkRoute
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.GlobalSearchRoute
@@ -126,7 +129,9 @@ import mihon.core.navigation.RestoreBackupRoute
 import mihon.core.navigation.SupportUsRoute
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.appEntries
-import mihon.core.navigation.predictiveBackPop
+import mihon.core.navigation.couiPagePopTransition
+import mihon.core.navigation.couiPagePredictivePopTransition
+import mihon.core.navigation.couiPagePushTransition
 import mihon.core.navigation.rememberNavigator
 import mihon.core.navigation.rememberOverlaySheetSceneStrategy
 import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
@@ -144,7 +149,12 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.Scaffold
+import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
+import io.github.suqi8.coui.kmp.blur.LocalBackdrop
+import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.utils.COUIPopupUtils.Companion.COUIPopupHost
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -287,39 +297,78 @@ class MainActivity : BaseActivity() {
                 }
 
                 val scaffoldInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
-                Scaffold(
+                val useBlur = LocalBlurEnabled.current
+                val rootBackdrop = rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.surface)
+                val activeRootBackdrop = rootBackdrop.takeIf { useBlur }
+                CouiScaffold(
                     topBar = {
-                        AppStateBanners(
-                            downloadedOnlyMode = downloadOnly,
-                            incognitoMode = incognito,
-                            indexing = indexing,
-                            modifier = Modifier.windowInsetsPadding(scaffoldInsets),
-                        )
+                        CompositionLocalProvider(LocalBackdrop provides activeRootBackdrop) {
+                            AppStateBanners(
+                                downloadedOnlyMode = downloadOnly,
+                                incognitoMode = incognito,
+                                indexing = indexing,
+                                modifier = Modifier.windowInsetsPadding(scaffoldInsets),
+                            )
+                        }
                     },
+                    popupHost = {
+                        CompositionLocalProvider(LocalBackdrop provides activeRootBackdrop) {
+                            COUIPopupHost()
+                        }
+                    },
+                    containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = scaffoldInsets,
+                    edgeToEdge = false,
                 ) { contentPadding ->
                     // Consume insets already used by app state banners
-                    Box {
-                        val slideDistance = rememberSlideDistance()
-                        NavigatorDisplay(
-                            navigator = navigator,
-                            sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
-                            transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
-                            popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
-                            predictivePopTransitionSpec = { predictiveBackPop() },
-                            entryDecorators = listOf(
-                                rememberSaveableStateHolderNavEntryDecorator(),
-                                rememberViewModelStoreNavEntryDecorator(),
-                                resultEventBusNavEntryDecorator,
-                                rememberPredictiveBackNavEntryDecorator(navigator),
-                            ),
-                            entryProvider = entryProvider {
-                                appEntries()
-                            },
-                            modifier = Modifier
-                                .padding(contentPadding)
-                                .consumeWindowInsets(contentPadding),
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (useBlur) Modifier.layerBackdrop(rootBackdrop) else Modifier),
+                    ) {
+                        val predictiveBack by graph.uiPreferences.predictiveBack.collectAsState()
+                        val tabletUi = isTabletUi()
+                        if (tabletUi) {
+                            NavigatorDisplay(
+                                navigator = navigator,
+                                sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
+                                transitionSpec = { couiPagePushTransition() },
+                                popTransitionSpec = { couiPagePopTransition() },
+                                predictivePopTransitionSpec = { couiPagePredictivePopTransition() },
+                                entryDecorators = listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator(),
+                                    resultEventBusNavEntryDecorator,
+                                    rememberPredictiveBackNavEntryDecorator(navigator, enabled = predictiveBack),
+                                ),
+                                entryProvider = entryProvider {
+                                    appEntries()
+                                },
+                                modifier = Modifier
+                                    .padding(contentPadding)
+                                    .consumeWindowInsets(contentPadding),
+                            )
+
+                            BackHandler(enabled = !predictiveBack && navigator.canPop) {
+                                navigator.pop()
+                            }
+                        } else {
+                            CouiNavigatorDisplay(
+                                navigator = navigator,
+                                predictiveBack = predictiveBack,
+                                entryDecorators = listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator(),
+                                    resultEventBusNavEntryDecorator,
+                                ),
+                                entryProvider = entryProvider {
+                                    appEntries()
+                                },
+                                modifier = Modifier
+                                    .padding(contentPadding)
+                                    .consumeWindowInsets(contentPadding),
+                            )
+                        }
 
                         // Draw navigation bar scrim when needed
                         if (remember { isNavigationBarNeedsScrim() }) {

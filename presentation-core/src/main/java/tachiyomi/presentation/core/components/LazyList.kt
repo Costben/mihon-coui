@@ -1,26 +1,24 @@
 package tachiyomi.presentation.core.components
 
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.basic.VerticalScrollBar
+import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
+import io.github.suqi8.coui.kmp.interfaces.ExperimentalScrollBarApi
 
 /**
- * LazyColumn with scrollbar.
+ * LazyColumn with ColorOS 17 COUI scrollbar.
  */
+@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 fun ScrollbarLazyColumn(
     modifier: Modifier = Modifier,
@@ -33,6 +31,7 @@ fun ScrollbarLazyColumn(
     userScrollEnabled: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
+    val adapter = rememberScrollBarAdapter(state)
     Box(
         modifier = modifier,
         propagateMinConstraints = true,
@@ -46,27 +45,20 @@ fun ScrollbarLazyColumn(
             userScrollEnabled = userScrollEnabled,
             content = content,
         )
-        state.scrollIndicatorState?.let { indicatorState ->
-            val layoutDirection = LocalLayoutDirection.current
-            Spacer(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(
-                        top = contentPadding.calculateTopPadding(),
-                        bottom = contentPadding.calculateBottomPadding(),
-                        end = contentPadding.calculateEndPadding(layoutDirection),
-                    )
-                    .nonInteractiveScrollbar(
-                        state = indicatorState,
-                        orientation = Orientation.Vertical,
-                    ),
-            )
-        }
+        VerticalScrollBar(
+            adapter = adapter,
+            modifier = Modifier.matchParentSize(),
+            reverseLayout = reverseLayout,
+            trackPadding = PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
+        )
     }
 }
 
 /**
- * LazyColumn with fast scroller.
+ * LazyColumn with ColorOS 17 COUI draggable scrollbar.
  */
 @Composable
 fun FastScrollLazyColumn(
@@ -84,7 +76,7 @@ fun FastScrollLazyColumn(
         listState = state,
         modifier = modifier,
         topContentPadding = contentPadding.calculateTopPadding(),
-        endContentPadding = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
+        bottomContentPadding = contentPadding.calculateBottomPadding(),
     ) {
         LazyColumn(
             state = state,

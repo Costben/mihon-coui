@@ -1,16 +1,17 @@
 package eu.kanade.tachiyomi.ui.download
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -32,8 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.components.DropdownMenu
-import eu.kanade.presentation.components.NestedMenuItem
+import eu.kanade.presentation.components.CouiMenuAction
+import eu.kanade.presentation.components.CouiOverlayMenu
 import eu.kanade.presentation.download.DownloadQueueList
 import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -42,6 +43,7 @@ import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
+import tachiyomi.presentation.core.components.material.CouiExtendedFloatingOrb
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -106,76 +108,47 @@ fun DownloadQueueScreen() {
                 actions = {
                     if (downloadList.isNotEmpty()) {
                         var sortExpanded by remember { mutableStateOf(false) }
-                        val onDismissRequest = { sortExpanded = false }
-                        DropdownMenu(
-                            expanded = sortExpanded,
-                            onDismissRequest = onDismissRequest,
-                        ) {
-                            NestedMenuItem(
-                                text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
-                                children = { closeMenu ->
-                                    DropdownMenuItem(
-                                        text = { Text(text = stringResource(MR.strings.action_newest)) },
-                                        onClick = {
-                                            viewModel.reorderQueue(
-                                                { it.chapter.dateUpload },
-                                                true,
-                                            )
-                                            closeMenu()
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(text = stringResource(MR.strings.action_oldest)) },
-                                        onClick = {
-                                            viewModel.reorderQueue(
-                                                { it.chapter.dateUpload },
-                                                false,
-                                            )
-                                            closeMenu()
-                                        },
-                                    )
-                                },
+                        Box {
+                            AppBarActions(
+                                listOf(
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_sort),
+                                        icon = MaterialSymbols.AutoMirroredRounded.Sort,
+                                        onClick = { sortExpanded = true },
+                                    ),
+                                    AppBar.OverflowAction(
+                                        title = stringResource(MR.strings.action_cancel_all),
+                                        onClick = { viewModel.clearQueue() },
+                                    ),
+                                ),
                             )
-                            NestedMenuItem(
-                                text = { Text(text = stringResource(MR.strings.action_order_by_chapter_number)) },
-                                children = { closeMenu ->
-                                    DropdownMenuItem(
-                                        text = { Text(text = stringResource(MR.strings.action_asc)) },
-                                        onClick = {
-                                            viewModel.reorderQueue(
-                                                { it.chapter.chapterNumber },
-                                                false,
-                                            )
-                                            closeMenu()
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(text = stringResource(MR.strings.action_desc)) },
-                                        onClick = {
-                                            viewModel.reorderQueue(
-                                                { it.chapter.chapterNumber },
-                                                true,
-                                            )
-                                            closeMenu()
-                                        },
-                                    )
-                                },
+                            CouiOverlayMenu(
+                                expanded = sortExpanded,
+                                onDismissRequest = { sortExpanded = false },
+                                actions = listOf(
+                                    CouiMenuAction(
+                                        title = "${stringResource(MR.strings.action_order_by_upload_date)} · ${stringResource(MR.strings.action_newest)}",
+                                        groupKey = "uploadDate",
+                                        onClick = { viewModel.reorderQueue({ it.chapter.dateUpload }, true) },
+                                    ),
+                                    CouiMenuAction(
+                                        title = "${stringResource(MR.strings.action_order_by_upload_date)} · ${stringResource(MR.strings.action_oldest)}",
+                                        groupKey = "uploadDate",
+                                        onClick = { viewModel.reorderQueue({ it.chapter.dateUpload }, false) },
+                                    ),
+                                    CouiMenuAction(
+                                        title = "${stringResource(MR.strings.action_order_by_chapter_number)} · ${stringResource(MR.strings.action_asc)}",
+                                        groupKey = "chapterNumber",
+                                        onClick = { viewModel.reorderQueue({ it.chapter.chapterNumber }, false) },
+                                    ),
+                                    CouiMenuAction(
+                                        title = "${stringResource(MR.strings.action_order_by_chapter_number)} · ${stringResource(MR.strings.action_desc)}",
+                                        groupKey = "chapterNumber",
+                                        onClick = { viewModel.reorderQueue({ it.chapter.chapterNumber }, true) },
+                                    ),
+                                ),
                             )
                         }
-
-                        AppBarActions(
-                            listOf(
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_sort),
-                                    icon = MaterialSymbols.AutoMirroredRounded.Sort,
-                                    onClick = { sortExpanded = true },
-                                ),
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_cancel_all),
-                                    onClick = { viewModel.clearQueue() },
-                                ),
-                            ),
-                        )
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -183,36 +156,38 @@ fun DownloadQueueScreen() {
         },
         floatingActionButton = {
             val isRunning by viewModel.isDownloaderRunning.collectAsStateWithLifecycle()
-            SmallExtendedFloatingActionButton(
-                text = {
-                    val id = if (isRunning) {
-                        MR.strings.action_pause
-                    } else {
-                        MR.strings.action_resume
-                    }
-                    Text(text = stringResource(id))
-                },
-                icon = {
-                    val icon = if (isRunning) {
-                        MaterialSymbols.RoundedFilled.Pause
-                    } else {
-                        MaterialSymbols.RoundedFilled.PlayArrow
-                    }
-                    Icon(imageVector = icon, contentDescription = null)
-                },
-                onClick = {
-                    if (isRunning) {
-                        viewModel.pauseDownloads()
-                    } else {
-                        viewModel.startDownloads()
-                    }
-                },
-                expanded = fabExpanded,
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = downloadList.isNotEmpty(),
-                    alignment = Alignment.BottomEnd,
-                ),
-            )
+            AnimatedVisibility(
+                visible = downloadList.isNotEmpty(),
+                enter = scaleIn(),
+                exit = scaleOut(),
+            ) {
+                CouiExtendedFloatingOrb(
+                    text = {
+                        val id = if (isRunning) {
+                            MR.strings.action_pause
+                        } else {
+                            MR.strings.action_resume
+                        }
+                        Text(text = stringResource(id))
+                    },
+                    icon = {
+                        val icon = if (isRunning) {
+                            MaterialSymbols.RoundedFilled.Pause
+                        } else {
+                            MaterialSymbols.RoundedFilled.PlayArrow
+                        }
+                        Icon(imageVector = icon, contentDescription = null)
+                    },
+                    onClick = {
+                        if (isRunning) {
+                            viewModel.pauseDownloads()
+                        } else {
+                            viewModel.startDownloads()
+                        }
+                    },
+                    expanded = fabExpanded,
+                )
+            }
         },
     ) { contentPadding ->
         if (downloadList.isEmpty()) {

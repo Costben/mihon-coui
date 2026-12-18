@@ -32,7 +32,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,7 +64,8 @@ import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.CouiMenuAction
+import eu.kanade.presentation.components.CouiOverlayMenu
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -372,24 +372,23 @@ private fun SearchResultItemDropDownMenu(
     onCopyName: () -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
-    DropdownMenu(
+    CouiOverlayMenu(
         expanded = expanded,
         onDismissRequest = onCollapseMenu,
-    ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(MR.strings.action_copy_to_clipboard)) },
-            onClick = {
-                onCopyName()
-                onCollapseMenu()
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(MR.strings.action_open_in_browser)) },
-            onClick = {
-                onOpenInBrowser()
-            },
-        )
-    }
+        actions = listOf(
+            CouiMenuAction(
+                title = stringResource(MR.strings.action_copy_to_clipboard),
+                onClick = onCopyName,
+            ),
+            CouiMenuAction(
+                title = stringResource(MR.strings.action_open_in_browser),
+                onClick = {
+                    onOpenInBrowser()
+                    onCollapseMenu()
+                },
+            ),
+        ),
+    )
 }
 
 @Composable

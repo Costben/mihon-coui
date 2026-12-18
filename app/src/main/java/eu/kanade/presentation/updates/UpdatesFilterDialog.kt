@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,10 +24,14 @@ import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.updates.UpdatesSettingsViewModel
+import io.github.suqi8.coui.kmp.basic.Switch
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.domain.updates.service.UpdatesPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.CouiSheetGroupCard
+import tachiyomi.presentation.core.components.CouiSheetInsetDivider
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
@@ -66,58 +68,65 @@ fun UpdatesFilterDialog(
 private fun ColumnScope.FilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
-    val filterDownloaded by viewModel.updatesPreferences.filterDownloaded.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.label_downloaded),
-        state = filterDownloaded,
-        onClick = { viewModel.toggleFilter(UpdatesPreferences::filterDownloaded) },
-    )
-
-    val filterUnread by viewModel.updatesPreferences.filterUnread.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.action_filter_unread),
-        state = filterUnread,
-        onClick = { viewModel.toggleFilter(UpdatesPreferences::filterUnread) },
-    )
-
-    val filterStarted by viewModel.updatesPreferences.filterStarted.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.label_started),
-        state = filterStarted,
-        onClick = { viewModel.toggleFilter(UpdatesPreferences::filterStarted) },
-    )
-
-    val filterBookmarked by viewModel.updatesPreferences.filterBookmarked.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.action_filter_bookmarked),
-        state = filterBookmarked,
-        onClick = { viewModel.toggleFilter(UpdatesPreferences::filterBookmarked) },
-    )
-
-    HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.small))
-
-    val filterExcludedScanlators by viewModel.updatesPreferences.filterExcludedScanlators.collectAsState()
-
-    fun toggleScanlatorFilter() = viewModel.updatesPreferences.filterExcludedScanlators.getAndSet { !it }
-
-    Row(
-        modifier = Modifier
-            .clickable { toggleScanlatorFilter() }
-            .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = stringResource(MR.strings.action_filter_excluded_scanlators),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
+    CouiSheetGroupCard {
+        val filterDownloaded by viewModel.updatesPreferences.filterDownloaded.collectAsState()
+        TriStateItem(
+            label = stringResource(MR.strings.label_downloaded),
+            state = filterDownloaded,
+            onClick = { viewModel.toggleFilter(UpdatesPreferences::filterDownloaded) },
         )
+        CouiSheetInsetDivider()
 
-        Switch(
-            checked = filterExcludedScanlators,
-            onCheckedChange = { toggleScanlatorFilter() },
+        val filterUnread by viewModel.updatesPreferences.filterUnread.collectAsState()
+        TriStateItem(
+            label = stringResource(MR.strings.action_filter_unread),
+            state = filterUnread,
+            onClick = { viewModel.toggleFilter(UpdatesPreferences::filterUnread) },
         )
+        CouiSheetInsetDivider()
+
+        val filterStarted by viewModel.updatesPreferences.filterStarted.collectAsState()
+        TriStateItem(
+            label = stringResource(MR.strings.label_started),
+            state = filterStarted,
+            onClick = { viewModel.toggleFilter(UpdatesPreferences::filterStarted) },
+        )
+        CouiSheetInsetDivider()
+
+        val filterBookmarked by viewModel.updatesPreferences.filterBookmarked.collectAsState()
+        TriStateItem(
+            label = stringResource(MR.strings.action_filter_bookmarked),
+            state = filterBookmarked,
+            onClick = { viewModel.toggleFilter(UpdatesPreferences::filterBookmarked) },
+        )
+        CouiSheetInsetDivider()
+
+        val filterExcludedScanlators by viewModel.updatesPreferences.filterExcludedScanlators.collectAsState()
+
+        fun toggleScanlatorFilter() = viewModel.updatesPreferences.filterExcludedScanlators.getAndSet { !it }
+
+        Row(
+            modifier = Modifier
+                .clickable { toggleScanlatorFilter() }
+                .fillMaxWidth()
+                .padding(
+                    horizontal = SettingsItemsPaddings.Horizontal,
+                    vertical = SettingsItemsPaddings.Vertical,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(MR.strings.action_filter_excluded_scanlators),
+                color = COUITheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            Switch(
+                checked = filterExcludedScanlators,
+                onCheckedChange = { toggleScanlatorFilter() },
+            )
+        }
     }
 }
 
@@ -127,15 +136,15 @@ private fun ColumnScope.CategoryFilterSheet(
 ) {
     Text(
         stringResource(MR.strings.pref_filter_update_categories_details),
+        color = COUITheme.colorScheme.onSurfaceVariantSummary,
+        style = MaterialTheme.typography.bodySmall,
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = SettingsItemsPaddings.Horizontal,
-                vertical = SettingsItemsPaddings.Vertical,
+                horizontal = 20.dp,
+                vertical = 8.dp,
             ),
     )
-
-    HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
 
     val allCategories by viewModel.getCategories.subscribe().collectAsState(initial = emptyList())
 
@@ -158,8 +167,9 @@ private fun ColumnScope.CategoryFilterSheet(
         }.toMutableStateList()
     }
 
-    Column {
+    CouiSheetGroupCard {
         allCategories.fastForEachIndexed { idx, category ->
+            if (idx > 0) CouiSheetInsetDivider()
             val state = selected[idx]
             TriStateItem(
                 label = category.visualName,

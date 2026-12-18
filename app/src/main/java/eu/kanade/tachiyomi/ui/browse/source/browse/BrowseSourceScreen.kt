@@ -1,21 +1,10 @@
 package eu.kanade.tachiyomi.ui.browse.source.browse
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,10 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.BrowseSourceContent
@@ -38,6 +27,10 @@ import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
+import io.github.suqi8.coui.kmp.basic.ChipTabData
+import io.github.suqi8.coui.kmp.basic.ChipTabGroup
+import io.github.suqi8.coui.kmp.blur.LocalBackdrop
+import io.github.suqi8.coui.kmp.blur.isBlurEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import mihon.core.navigation.CategoryRoute
@@ -47,16 +40,12 @@ import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.SourcePreferencesRoute
 import mihon.core.navigation.WebViewRoute
 import mihon.feature.migration.dialog.MigrateMangaDialog
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.Verified
-import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.CouiSnackbarHost
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.LocalSource
@@ -117,92 +106,58 @@ fun BrowseSourceScreen(
     }
 
     Scaffold(
-        topBar = {
-            Column(
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surface)
-                    .pointerInput(Unit) {},
-            ) {
-                BrowseSourceToolbar(
-                    searchQuery = state.toolbarQuery,
-                    onSearchQueryChange = viewModel::setToolbarQuery,
-                    source = source,
-                    displayMode = viewModel.displayMode,
-                    onDisplayModeChange = { viewModel.displayMode = it },
-                    navigateUp = navigateUp,
-                    onWebViewClick = onWebViewClick,
-                    onHelpClick = onHelpClick,
-                    onSettingsClick = { navigator.push(SourcePreferencesRoute(sourceId)) },
-                    onSearch = viewModel::search,
-                )
-
-                Row(
-                    modifier = Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = MaterialTheme.padding.small),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                ) {
-                    FilterChip(
-                        selected = state.listing == Listing.Popular,
-                        onClick = {
+        topBar = { scrollBehavior ->
+            BrowseSourceToolbar(
+                searchQuery = state.toolbarQuery,
+                onSearchQueryChange = viewModel::setToolbarQuery,
+                source = source,
+                displayMode = viewModel.displayMode,
+                onDisplayModeChange = { viewModel.displayMode = it },
+                navigateUp = navigateUp,
+                onWebViewClick = onWebViewClick,
+                onHelpClick = onHelpClick,
+                onSettingsClick = { navigator.push(SourcePreferencesRoute(sourceId)) },
+                onSearch = viewModel::search,
+                scrollBehavior = scrollBehavior,
+                bottomContent = {
+                    val entries = buildList {
+                        add(stringResource(MR.strings.popular) to {
                             viewModel.resetFilters()
                             viewModel.setListing(Listing.Popular)
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.Favorite,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(FilterChipDefaults.IconSize),
-                            )
-                        },
-                        label = {
-                            Text(text = stringResource(MR.strings.popular))
-                        },
-                    )
-                    if (source.supportsLatest) {
-                        FilterChip(
-                            selected = state.listing == Listing.Latest,
-                            onClick = {
+                        })
+                        if (source.supportsLatest) {
+                            add(stringResource(MR.strings.latest) to {
                                 viewModel.resetFilters()
                                 viewModel.setListing(Listing.Latest)
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = MaterialSymbols.Rounded.Verified,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(FilterChipDefaults.IconSize),
-                                )
-                            },
-                            label = {
-                                Text(text = stringResource(MR.strings.latest))
-                            },
-                        )
+                            })
+                        }
+                        if (state.filters.isNotEmpty()) {
+                            add(stringResource(MR.strings.action_filter) to {
+                                viewModel.openFilterSheet()
+                            })
+                        }
                     }
-                    if (state.filters.isNotEmpty()) {
-                        FilterChip(
-                            selected = state.listing is Listing.Search,
-                            onClick = viewModel::openFilterSheet,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = MaterialSymbols.Rounded.FilterList,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(FilterChipDefaults.IconSize),
-                                )
-                            },
-                            label = {
-                                Text(text = stringResource(MR.strings.action_filter))
-                            },
-                        )
+                    val selectedIndex = when {
+                        state.listing == Listing.Popular -> 0
+                        state.listing == Listing.Latest && source.supportsLatest -> 1
+                        state.listing is Listing.Search && state.filters.isNotEmpty() -> entries.lastIndex
+                        else -> 0
                     }
-                }
-
-                HorizontalDivider()
-            }
+                    val activeBackdrop = if (isBlurEnabled()) LocalBackdrop.current else null
+                    ChipTabGroup(
+                        tabs = entries.map { (label, _) -> ChipTabData(label = label) },
+                        selectedIndex = selectedIndex,
+                        onSelectedChange = { index -> entries.getOrNull(index)?.second?.invoke() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        backdrop = activeBackdrop,
+                    )
+                },
+            )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { CouiSnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         BrowseSourceContent(
             source = source,

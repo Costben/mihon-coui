@@ -4,24 +4,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import tachiyomi.presentation.core.components.CouiSheetGroupCard
+import tachiyomi.presentation.core.components.CouiSheetInsetDivider
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,11 +45,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import ca.mpreg.webgpuviewer.renderer.ImageFilterWgsl
 import ca.mpreg.webgpuviewer.renderer.Sampler
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.presentation.reader.settings.ReaderSheetDropdownRow
 import eu.kanade.presentation.reader.settings.TapZonesItems
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -69,7 +75,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BaseSliderItem
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
-import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.components.material.padding
@@ -84,15 +89,9 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
     val manga by viewModel.mangaFlow.collectAsState()
 
     val readingMode = remember(manga) { ReadingMode.fromPreference(manga?.readingMode?.toInt()) }
-    SettingsChipRow(MR.strings.pref_category_reading_mode) {
-        ReadingMode.entries.forEach {
-            FilterChip(
-                selected = it == readingMode,
-                onClick = { viewModel.setReadingMode(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
-    }
+    val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
+    val readingModeOptions = ReadingMode.entries.map { stringResource(it.stringRes) to it }
+    val orientationOptions = ReaderOrientation.entries.map { stringResource(it.stringRes) to it }
 
     val resolved by viewModel.readingMode.collectAsState()
     val isPaged = resolved.type is ReadingMode.ViewerType.Pager
@@ -106,180 +105,211 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
     }
     val isSingle = isPaged && !isDual
 
-    if (isPaged) {
-        SettingsChipRow(MR.strings.pref_dual_page_view) {
-            ReaderPreferences.DualPageView.entries.forEach {
-                FilterChip(
-                    selected = it == dualPageView,
-                    onClick = { viewModel.preferences.dualPageView.set(it) },
-                    label = { Text(stringResource(it.titleRes)) },
-                )
-            }
+    CouiSheetGroupCard {
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.pref_category_reading_mode),
+            options = readingModeOptions,
+            selected = readingMode,
+            groupKey = "webgpu_reading_mode",
+            onSelect = viewModel::setReadingMode,
+        )
+        CouiSheetInsetDivider()
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.rotation_type),
+            options = orientationOptions,
+            selected = orientation,
+            groupKey = "webgpu_orientation",
+            onSelect = viewModel::setOrientation,
+        )
+        if (isPaged) {
+            CouiSheetInsetDivider()
+            val dualPageOptions = ReaderPreferences.DualPageView.entries.map { stringResource(it.titleRes) to it }
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_dual_page_view),
+                options = dualPageOptions,
+                selected = dualPageView,
+                groupKey = "webgpu_dual_page",
+                onSelect = viewModel.preferences.dualPageView::set,
+            )
         }
     }
+
+    Spacer(modifier = Modifier.height(12.dp))
 
     if (!isPaged) {
         val numberFormat = remember { NumberFormat.getPercentInstance() }
         val continuousMinWidth by viewModel.preferences.continuousMinWidth.collectAsState()
-        SliderItem(
-            value = continuousMinWidth,
-            valueRange = ReaderPreferences.let { 1..100 },
-            label = stringResource(MR.strings.pref_continuous_minwidth),
-            valueString = numberFormat.format(continuousMinWidth / 100f),
-            onChange = {
-                viewModel.preferences.continuousMinWidth.set(it)
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-
-        if (resolved == ReadingMode.CONTINUOUS_VERTICAL) {
-            val continuousGap by viewModel.preferences.continuousGap.collectAsState()
+        CouiSheetGroupCard {
             SliderItem(
-                value = continuousGap,
+                value = continuousMinWidth,
                 valueRange = ReaderPreferences.let { 1..100 },
-                label = stringResource(MR.strings.pref_continuous_gap),
-                valueString = numberFormat.format(continuousGap / 100f),
+                label = stringResource(MR.strings.pref_continuous_minwidth),
+                valueString = numberFormat.format(continuousMinWidth / 100f),
                 onChange = {
-                    viewModel.preferences.continuousGap.set(it)
+                    viewModel.preferences.continuousMinWidth.set(it)
                 },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                pillColor = COUITheme.colorScheme.surfaceContainerHigh,
+            )
+
+            if (resolved == ReadingMode.CONTINUOUS_VERTICAL) {
+                val continuousGap by viewModel.preferences.continuousGap.collectAsState()
+                CouiSheetInsetDivider()
+                SliderItem(
+                    value = continuousGap,
+                    valueRange = ReaderPreferences.let { 1..100 },
+                    label = stringResource(MR.strings.pref_continuous_gap),
+                    valueString = numberFormat.format(continuousGap / 100f),
+                    onChange = {
+                        viewModel.preferences.continuousGap.set(it)
+                    },
+                    pillColor = COUITheme.colorScheme.surfaceContainerHigh,
+                )
+            }
+
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
+                pref = viewModel.preferences.webtoonDisableZoomOut,
             )
         }
-
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
-            pref = viewModel.preferences.webtoonDisableZoomOut,
-        )
-    }
-
-    val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
-    SettingsChipRow(MR.strings.rotation_type) {
-        ReaderOrientation.entries.forEach {
-            FilterChip(
-                selected = it == orientation,
-                onClick = { viewModel.setOrientation(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
+        Spacer(modifier = Modifier.height(12.dp))
     }
 
     val navigationModePager by viewModel.preferences.navigationModePager.collectAsState()
     val pagerNavInverted by viewModel.preferences.pagerNavInverted.collectAsState()
-    TapZonesItems(
-        selected = navigationModePager,
-        onSelect = viewModel.preferences.navigationModePager::set,
-        invertMode = pagerNavInverted,
-        onSelectInvertMode = viewModel.preferences.pagerNavInverted::set,
-    )
-
-    if (isSingle) {
-        val imageScaleType by viewModel.preferences.imageScaleType.collectAsState()
-        SettingsChipRow(MR.strings.pref_image_scale_type) {
-            ReaderPreferences.ImageScaleTypeWebGpuViewer.forEach {
-                FilterChip(
-                    selected = ReaderPreferences.ImageScaleType[imageScaleType - 1] == it,
-                    onClick = {
-                        viewModel.preferences.imageScaleType.set(ReaderPreferences.ImageScaleType.indexOf(it) + 1)
-                    },
-                    label = { Text(stringResource(it)) },
-                )
-            }
-        }
-
-        val zoomStart by viewModel.preferences.zoomStart.collectAsState()
-        SettingsChipRow(MR.strings.pref_zoom_start) {
-            ReaderPreferences.ZoomStart.forEachIndexed { index, it ->
-                FilterChip(
-                    selected = zoomStart == index + 1,
-                    onClick = { viewModel.preferences.zoomStart.set(index + 1) },
-                    label = { Text(stringResource(it)) },
-                )
-            }
-        }
-    }
-
-    if (!isPaged || isSingle) {
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_crop_borders),
-            pref = viewModel.preferences.cropBorders,
+    CouiSheetGroupCard {
+        TapZonesItems(
+            selected = navigationModePager,
+            onSelect = viewModel.preferences.navigationModePager::set,
+            invertMode = pagerNavInverted,
+            onSelectInvertMode = viewModel.preferences.pagerNavInverted::set,
         )
+
+        if (isSingle) {
+            val imageScaleType by viewModel.preferences.imageScaleType.collectAsState()
+            val scaleOptions = ReaderPreferences.ImageScaleTypeWebGpuViewer.map { res ->
+                stringResource(res) to (ReaderPreferences.ImageScaleType.indexOf(res) + 1)
+            }
+            val zoomStart by viewModel.preferences.zoomStart.collectAsState()
+            val zoomOptions = ReaderPreferences.ZoomStart.mapIndexed { index, res -> stringResource(res) to (index + 1) }
+
+            CouiSheetInsetDivider()
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_image_scale_type),
+                options = scaleOptions,
+                selected = imageScaleType,
+                groupKey = "webgpu_scale_type",
+                onSelect = viewModel.preferences.imageScaleType::set,
+            )
+            CouiSheetInsetDivider()
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_zoom_start),
+                options = zoomOptions,
+                selected = zoomStart,
+                groupKey = "webgpu_zoom_start",
+                onSelect = viewModel.preferences.zoomStart::set,
+            )
+        }
     }
 
-    if (isSingle) {
-        val cropBorders by viewModel.preferences.cropBorders.collectAsState()
-        if (cropBorders) {
+    Spacer(modifier = Modifier.height(12.dp))
+
+    CouiSheetGroupCard {
+        var hasRow = false
+        if (!isPaged || isSingle) {
+            hasRow = true
             CheckboxItem(
-                label = stringResource(MR.strings.pref_crop_instead_of_zoom),
-                pref = viewModel.preferences.cropInsteadOfZoom,
+                label = stringResource(MR.strings.pref_crop_borders),
+                pref = viewModel.preferences.cropBorders,
             )
         }
 
+        if (isSingle) {
+            val cropBorders by viewModel.preferences.cropBorders.collectAsState()
+            if (cropBorders) {
+                if (hasRow) CouiSheetInsetDivider()
+                hasRow = true
+                CheckboxItem(
+                    label = stringResource(MR.strings.pref_crop_instead_of_zoom),
+                    pref = viewModel.preferences.cropInsteadOfZoom,
+                )
+            }
+
+            if (hasRow) CouiSheetInsetDivider()
+            hasRow = true
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_landscape_zoom),
+                pref = viewModel.preferences.landscapeZoom,
+            )
+
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_navigate_pan),
+                pref = viewModel.preferences.navigateToPan,
+            )
+        }
+
+        if (hasRow) CouiSheetInsetDivider()
         CheckboxItem(
-            label = stringResource(MR.strings.pref_landscape_zoom),
-            pref = viewModel.preferences.landscapeZoom,
+            label = stringResource(MR.strings.pref_disable_double_tap_gestures),
+            pref = viewModel.preferences.disableDoubleTapGestures,
         )
 
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_navigate_pan),
-            pref = viewModel.preferences.navigateToPan,
-        )
-    }
-
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_disable_double_tap_gestures),
-        pref = viewModel.preferences.disableDoubleTapGestures,
-    )
-
-    if (isSingle) {
-        val cutoutMode by viewModel.preferences.cutoutMode.collectAsState()
-        SettingsChipRow(MR.strings.pref_cutout_mode) {
-            ReaderPreferences.CutoutMode.entries.forEach {
-                FilterChip(
-                    selected = it == cutoutMode,
-                    onClick = { viewModel.preferences.cutoutMode.set(it) },
-                    label = { Text(stringResource(it.titleRes)) },
-                )
+        if (isSingle) {
+            val cutoutMode by viewModel.preferences.cutoutMode.collectAsState()
+            val cutoutOptions = ReaderPreferences.CutoutMode.entries.map { stringResource(it.titleRes) to it }
+            val transitionAnimation by viewModel.preferences.transitionAnimation.collectAsState()
+            val transitionOptions = ReaderPreferences.TransitionAnimation.entries.map {
+                stringResource(it.titleRes) to it
             }
+
+            CouiSheetInsetDivider()
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_cutout_mode),
+                options = cutoutOptions,
+                selected = cutoutMode,
+                groupKey = "webgpu_cutout_single",
+                onSelect = viewModel.preferences.cutoutMode::set,
+            )
+            CouiSheetInsetDivider()
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_transition_animation),
+                options = transitionOptions,
+                selected = transitionAnimation,
+                groupKey = "webgpu_transition_single",
+                onSelect = viewModel.preferences.transitionAnimation::set,
+            )
         }
 
-        val transitionAnimation by viewModel.preferences.transitionAnimation.collectAsState()
-        SettingsChipRow(MR.strings.pref_transition_animation) {
-            ReaderPreferences.TransitionAnimation.entries.forEach {
-                FilterChip(
-                    selected = it == transitionAnimation,
-                    onClick = { viewModel.preferences.transitionAnimation.set(it) },
-                    label = { Text(stringResource(it.titleRes)) },
-                )
-            }
-        }
-    }
-
-    if (isDual) {
-        val cutoutMode by viewModel.preferences.cutoutModeDual.collectAsState()
-        SettingsChipRow(MR.strings.pref_cutout_mode_dual) {
-            ReaderPreferences.CutoutMode.entries.forEach {
-                FilterChip(
-                    selected = it == cutoutMode,
-                    onClick = { viewModel.preferences.cutoutModeDual.set(it) },
-                    label = { Text(stringResource(it.titleRes)) },
-                )
-            }
-        }
-
-        val transitionAnimation by viewModel.preferences.transitionAnimationDual.collectAsState()
-        SettingsChipRow(MR.strings.pref_transition_animation_dual) {
-            (
+        if (isDual) {
+            val cutoutMode by viewModel.preferences.cutoutModeDual.collectAsState()
+            val cutoutOptions = ReaderPreferences.CutoutMode.entries.map { stringResource(it.titleRes) to it }
+            val transitionAnimation by viewModel.preferences.transitionAnimationDual.collectAsState()
+            val dualTransitions = (
                 ReaderPreferences.TransitionAnimation.entries - ReaderPreferences.TransitionAnimation.FLIP_LEFT -
                     ReaderPreferences.TransitionAnimation.FLIP_RIGHT
-                ).forEach {
-                FilterChip(
-                    selected = it == transitionAnimation,
-                    onClick = { viewModel.preferences.transitionAnimationDual.set(it) },
-                    label = { Text(stringResource(it.titleRes)) },
-                )
-            }
+                ).map { stringResource(it.titleRes) to it }
+
+            CouiSheetInsetDivider()
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_cutout_mode_dual),
+                options = cutoutOptions,
+                selected = cutoutMode,
+                groupKey = "webgpu_cutout_dual",
+                onSelect = viewModel.preferences.cutoutModeDual::set,
+            )
+            CouiSheetInsetDivider()
+            ReaderSheetDropdownRow(
+                title = stringResource(MR.strings.pref_transition_animation_dual),
+                options = dualTransitions,
+                selected = transitionAnimation,
+                groupKey = "webgpu_transition_dual",
+                onSelect = viewModel.preferences.transitionAnimationDual::set,
+            )
         }
     }
+
+    Spacer(modifier = Modifier.height(12.dp))
 
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -294,21 +324,25 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
         )
     }
 
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_fast_rendering_only),
-        pref = viewModel.preferences.fastRenderingOnly,
-    )
     val fastRenderingOnly by viewModel.preferences.fastRenderingOnly.collectAsState()
+    CouiSheetGroupCard {
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_fast_rendering_only),
+            pref = viewModel.preferences.fastRenderingOnly,
+        )
+        if (!fastRenderingOnly) {
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_hold_until_final),
+                pref = viewModel.preferences.holdUntilFinal,
+            )
+        }
+    }
     if (!fastRenderingOnly) {
         ShaderList(MR.strings.pref_image_filters, viewModel.preferences.imageFilters)
         ShaderList(MR.strings.pref_tile_filters, viewModel.preferences.tileFilters)
         SamplerItem(MR.strings.pref_upscaler, Sampler.CATMULL_ROM_FILE, viewModel.preferences.upscaler)
         SamplerItem(MR.strings.pref_downscaler, Sampler.BOX_FILE, viewModel.preferences.downscaler)
-
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_hold_until_final),
-            pref = viewModel.preferences.holdUntilFinal,
-        )
     }
 }
 
@@ -334,24 +368,23 @@ private fun rememberShaderPicker(pref: Preference<List<WebGpuShader>>, sampler: 
     }
 
     error?.let { message ->
-        AlertDialog(
+        CouiAlertDialog(
             onDismissRequest = { error = null },
-            confirmButton = {
-                TextButton(onClick = { error = null }) {
-                    Text(stringResource(MR.strings.action_ok))
-                }
-            },
-            title = { Text(stringResource(MR.strings.image_filter_invalid)) },
-            text = {
-                SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(
-                        text = message,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            },
-        )
+            title = stringResource(MR.strings.image_filter_invalid),
+            confirmButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_ok),
+                recommended = true,
+                onClick = { error = null },
+            ),
+        ) {
+            SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = message,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 
     return { pickShader.launchOrToast(context, arrayOf("*/*")) }
@@ -545,21 +578,15 @@ private fun ShaderParams(
                         Checkbox(checked = checked, onCheckedChange = null)
                     }
                 } else if (param.type == ImageFilterWgsl.ParamType.Enum) {
-                    Column(itemModifier) {
-                        Text(text = title, style = MaterialTheme.typography.bodyMedium)
-                        if (param.description.isNotEmpty()) {
-                            Text(text = param.description, style = MaterialTheme.typography.bodySmall)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                            param.options.forEachIndexed { i, option ->
-                                FilterChip(
-                                    selected = value.roundToInt() == i,
-                                    onClick = { set(i.toFloat()) },
-                                    label = { Text(option) },
-                                )
-                            }
-                        }
-                    }
+                    val enumOptions = param.options.mapIndexed { i, option -> option to i }
+                    ReaderSheetDropdownRow(
+                        title = title,
+                        options = enumOptions,
+                        selected = value.roundToInt().coerceIn(0, (param.options.size - 1).coerceAtLeast(0)),
+                        groupKey = "shader_enum_${param.name}",
+                        onSelect = { set(it.toFloat()) },
+                        modifier = Modifier.weight(1f),
+                    )
                 } else if (min != null && max != null && max > min) {
                     val span = max - min
                     val positions = if (integer && span <= SLIDER_POSITIONS) span.toInt() else SLIDER_POSITIONS

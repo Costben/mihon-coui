@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import mihon.core.navigation.expandOrigin
+import mihon.core.navigation.rememberExpandOrigin
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.padding
 
@@ -41,10 +43,12 @@ fun BaseMangaListItem(
 }
 
 private val defaultCover: @Composable RowScope.(Manga, () -> Unit) -> Unit = { manga, onClick ->
+    val coverOrigin = rememberExpandOrigin(10.dp)
     MangaCover.Square(
         modifier = Modifier
             .padding(vertical = MaterialTheme.padding.small)
-            .fillMaxHeight(),
+            .fillMaxHeight()
+            .expandOrigin(coverOrigin),
         data = manga,
         onClick = onClick,
     )

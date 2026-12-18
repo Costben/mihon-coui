@@ -2,14 +2,7 @@ package eu.kanade.presentation.more.settings.widget
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,12 +11,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.window.DialogProperties
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.Cancel
-import mihon.icons.materialsymbols.roundedfilled.Error
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
+import tachiyomi.presentation.core.components.material.CouiDialogTextField
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -48,48 +40,33 @@ fun EditTextPreferenceWidget(
         val onDismissRequest = { isDialogShown = false }
         val textFieldState = rememberTextFieldState(value)
         val text = textFieldState.text.toString()
-        AlertDialog(
+        CouiAlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(text = title) },
-            text = {
-                OutlinedTextField(
-                    state = textFieldState,
-                    trailingIcon = {
-                        if (text.isBlank()) {
-                            Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
-                        } else {
-                            IconButton(onClick = { textFieldState.clearText() }) {
-                                Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
-                            }
-                        }
-                    },
-                    isError = text.isBlank(),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = true,
+            title = title,
+            dismissButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_cancel),
+                onClick = onDismissRequest,
             ),
-            confirmButton = {
-                TextButton(
-                    enabled = text != value && text.isNotBlank(),
-                    onClick = {
-                        scope.launch {
-                            if (onConfirm(text)) {
-                                onDismissRequest()
-                            }
+            confirmButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_ok),
+                enabled = text != value && text.isNotBlank(),
+                recommended = true,
+                onClick = {
+                    scope.launch {
+                        if (onConfirm(text)) {
+                            onDismissRequest()
                         }
-                    },
-                ) {
-                    Text(text = stringResource(MR.strings.action_ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissRequest) {
-                    Text(text = stringResource(MR.strings.action_cancel))
-                }
-            },
-        )
+                    }
+                },
+            ),
+        ) {
+            CouiDialogTextField(
+                state = textFieldState,
+                label = title,
+                isError = text.isBlank(),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

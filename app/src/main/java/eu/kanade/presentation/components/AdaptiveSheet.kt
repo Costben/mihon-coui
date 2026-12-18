@@ -6,21 +6,21 @@ import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
 /**
- * Sheet with adaptive position aligned to bottom on small screen, otherwise aligned to center
- * and will not be able to dismissed with swipe gesture.
- *
- * Max width of the content is set to 460 dp.
+ * Sheet powered by COUI 17 [io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet], aligned to bottom
+ * on phones and responsive grid width on tablets.
  */
 @Composable
 fun AdaptiveSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     enableImplicitDismiss: Boolean = true,
+    enableWindowDim: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     AdaptiveSheetImpl(
         isTabletUi = isTabletUi(),
         enableImplicitDismiss = enableImplicitDismiss,
+        enableWindowDim = enableWindowDim,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
     ) {

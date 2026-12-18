@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import mihon.core.navigation.ExtensionDetailsRoute
 import mihon.core.navigation.ExtensionFilterRoute
 import mihon.core.navigation.ExtensionStoresRoute
+import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.WebViewRoute
 import tachiyomi.i18n.MR
@@ -59,7 +60,7 @@ fun extensionsTab(
         content = { contentPadding, _ ->
             val state by extensionsViewModel.state.collectAsStateWithLifecycle()
 
-            BackHandler(enabled = state.searchQuery != null) {
+            BackHandler(enabled = navigator.current == HomeRoute && state.searchQuery != null) {
                 extensionsViewModel.search(null)
             }
 

@@ -8,13 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import io.github.suqi8.coui.kmp.basic.Switch
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,59 +80,54 @@ fun ClearDatabaseScreen() {
         is ClearDatabaseViewModel.State.Ready -> {
             if (s.showConfirmation) {
                 var keepReadManga by remember { mutableStateOf(true) }
-                AlertDialog(
-                    title = {
-                        Text(text = stringResource(MR.strings.are_you_sure))
-                    },
-                    text = {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                        ) {
-                            Text(text = stringResource(MR.strings.clear_database_text))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = stringResource(MR.strings.clear_db_exclude_read),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Switch(
-                                    checked = keepReadManga,
-                                    onCheckedChange = { keepReadManga = it },
-                                )
-                            }
-                            if (!keepReadManga) {
-                                Text(
-                                    text = stringResource(MR.strings.clear_database_history_warning),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    },
+                CouiAlertDialog(
                     onDismissRequest = viewModel::hideConfirmation,
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                scope.launch(Dispatchers.Main) {
-                                    viewModel.removeMangaBySourceId(keepReadManga)
-                                    viewModel.clearSelection()
-                                    viewModel.hideConfirmation()
-                                    context.toast(MR.strings.clear_database_completed)
-                                }
-                            },
+                    title = stringResource(MR.strings.are_you_sure),
+                    summary = stringResource(MR.strings.clear_database_text),
+                    dismissButton = DialogButtonBarAction(
+                        text = stringResource(MR.strings.action_cancel),
+                        onClick = viewModel::hideConfirmation,
+                    ),
+                    confirmButton = DialogButtonBarAction(
+                        text = stringResource(MR.strings.action_ok),
+                        recommended = true,
+                        onClick = {
+                            scope.launch(Dispatchers.Main) {
+                                viewModel.removeMangaBySourceId(keepReadManga)
+                                viewModel.clearSelection()
+                                viewModel.hideConfirmation()
+                                context.toast(MR.strings.clear_database_completed)
+                            }
+                        },
+                    ),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(text = stringResource(MR.strings.action_ok))
+                            Text(
+                                text = stringResource(MR.strings.clear_db_exclude_read),
+                                color = COUITheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Switch(
+                                checked = keepReadManga,
+                                onCheckedChange = { keepReadManga = it },
+                            )
                         }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = viewModel::hideConfirmation) {
-                            Text(text = stringResource(MR.strings.action_cancel))
+                        if (!keepReadManga) {
+                            Text(
+                                text = stringResource(MR.strings.clear_database_history_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = COUITheme.colorScheme.error,
+                            )
                         }
-                    },
-                )
+                    }
+                }
             }
 
             Scaffold(

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +20,9 @@ import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import tachiyomi.presentation.core.components.LabeledCheckbox
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -401,67 +403,53 @@ data object SettingsDataScreen : SearchableSettings {
         var authorSelected by remember { mutableStateOf(options.includeAuthor) }
         var artistSelected by remember { mutableStateOf(options.includeArtist) }
 
-        AlertDialog(
+        CouiAlertDialog(
             onDismissRequest = onDismissRequest,
-            title = {
-                Text(text = stringResource(MR.strings.migration_dialog_what_to_include))
-            },
-            text = {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = titleSelected,
-                            onCheckedChange = { checked ->
-                                titleSelected = checked
-                                if (!checked) {
-                                    authorSelected = false
-                                    artistSelected = false
-                                }
-                            },
-                        )
-                        Text(text = stringResource(MR.strings.title))
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = authorSelected,
-                            onCheckedChange = { authorSelected = it },
-                            enabled = titleSelected,
-                        )
-                        Text(text = stringResource(MR.strings.author))
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = artistSelected,
-                            onCheckedChange = { artistSelected = it },
-                            enabled = titleSelected,
-                        )
-                        Text(text = stringResource(MR.strings.artist))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onConfirm(
-                            ExportOptions(
-                                includeTitle = titleSelected,
-                                includeAuthor = authorSelected,
-                                includeArtist = artistSelected,
-                            ),
-                        )
-                        onDismissRequest()
+            title = stringResource(MR.strings.migration_dialog_what_to_include),
+            dismissButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_cancel),
+                onClick = onDismissRequest,
+            ),
+            confirmButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_save),
+                recommended = true,
+                onClick = {
+                    onConfirm(
+                        ExportOptions(
+                            includeTitle = titleSelected,
+                            includeAuthor = authorSelected,
+                            includeArtist = artistSelected,
+                        ),
+                    )
+                    onDismissRequest()
+                },
+            ),
+        ) {
+            Column {
+                LabeledCheckbox(
+                    label = stringResource(MR.strings.title),
+                    checked = titleSelected,
+                    onCheckedChange = { checked ->
+                        titleSelected = checked
+                        if (!checked) {
+                            authorSelected = false
+                            artistSelected = false
+                        }
                     },
-                ) {
-                    Text(text = stringResource(MR.strings.action_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissRequest) {
-                    Text(text = stringResource(MR.strings.action_cancel))
-                }
-            },
-        )
+                )
+                LabeledCheckbox(
+                    label = stringResource(MR.strings.author),
+                    checked = authorSelected,
+                    onCheckedChange = { authorSelected = it },
+                    enabled = titleSelected,
+                )
+                LabeledCheckbox(
+                    label = stringResource(MR.strings.artist),
+                    checked = artistSelected,
+                    onCheckedChange = { artistSelected = it },
+                    enabled = titleSelected,
+                )
+            }
+        }
     }
 }

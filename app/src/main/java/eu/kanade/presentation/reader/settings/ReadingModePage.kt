@@ -1,13 +1,14 @@
 package eu.kanade.presentation.reader.settings
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -15,10 +16,12 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewerSettings
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
+import tachiyomi.presentation.core.components.CouiSheetGroupCard
+import tachiyomi.presentation.core.components.CouiSheetInsetDivider
 import tachiyomi.presentation.core.components.HeadingItem
-import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -35,25 +38,27 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
     HeadingItem(MR.strings.pref_category_for_this_series)
     val manga by viewModel.mangaFlow.collectAsState()
     val readingMode = remember(manga) { ReadingMode.fromPreference(manga?.readingMode?.toInt()) }
-    SettingsChipRow(MR.strings.pref_category_reading_mode) {
-        ReadingMode.entries.forEach {
-            FilterChip(
-                selected = it == readingMode,
-                onClick = { viewModel.setReadingMode(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
-    }
-
     val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
-    SettingsChipRow(MR.strings.rotation_type) {
-        ReaderOrientation.entries.forEach {
-            FilterChip(
-                selected = it == orientation,
-                onClick = { viewModel.setOrientation(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
+
+    val readingModeOptions = ReadingMode.entries.map { stringResource(it.stringRes) to it }
+    val orientationOptions = ReaderOrientation.entries.map { stringResource(it.stringRes) to it }
+
+    CouiSheetGroupCard {
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.pref_category_reading_mode),
+            options = readingModeOptions,
+            selected = readingMode,
+            groupKey = "reader_reading_mode",
+            onSelect = viewModel::setReadingMode,
+        )
+        CouiSheetInsetDivider()
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.rotation_type),
+            options = orientationOptions,
+            selected = orientation,
+            groupKey = "reader_orientation",
+            onSelect = viewModel::setOrientation,
+        )
     }
 
     val resolvedReadingMode by viewModel.readingMode.collectAsState()
@@ -70,74 +75,80 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
 
     val navigationModePager by viewModel.preferences.navigationModePager.collectAsState()
     val pagerNavInverted by viewModel.preferences.pagerNavInverted.collectAsState()
-    TapZonesItems(
-        selected = navigationModePager,
-        onSelect = viewModel.preferences.navigationModePager::set,
-        invertMode = pagerNavInverted,
-        onSelectInvertMode = viewModel.preferences.pagerNavInverted::set,
-    )
-
     val imageScaleType by viewModel.preferences.imageScaleType.collectAsState()
-    SettingsChipRow(MR.strings.pref_image_scale_type) {
-        ReaderPreferences.ImageScaleType.forEachIndexed { index, it ->
-            FilterChip(
-                selected = imageScaleType == index + 1,
-                onClick = { viewModel.preferences.imageScaleType.set(index + 1) },
-                label = { Text(stringResource(it)) },
-            )
-        }
-    }
-
     val zoomStart by viewModel.preferences.zoomStart.collectAsState()
-    SettingsChipRow(MR.strings.pref_zoom_start) {
-        ReaderPreferences.ZoomStart.forEachIndexed { index, it ->
-            FilterChip(
-                selected = zoomStart == index + 1,
-                onClick = { viewModel.preferences.zoomStart.set(index + 1) },
-                label = { Text(stringResource(it)) },
+
+    val scaleOptions = ReaderPreferences.ImageScaleType.mapIndexed { index, res -> stringResource(res) to (index + 1) }
+    val zoomStartOptions = ReaderPreferences.ZoomStart.mapIndexed { index, res -> stringResource(res) to (index + 1) }
+
+    CouiSheetGroupCard {
+        TapZonesItems(
+            selected = navigationModePager,
+            onSelect = viewModel.preferences.navigationModePager::set,
+            invertMode = pagerNavInverted,
+            onSelectInvertMode = viewModel.preferences.pagerNavInverted::set,
+        )
+        CouiSheetInsetDivider()
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.pref_image_scale_type),
+            options = scaleOptions,
+            selected = imageScaleType,
+            groupKey = "reader_pager_scale",
+            onSelect = viewModel.preferences.imageScaleType::set,
+        )
+        CouiSheetInsetDivider()
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.pref_zoom_start),
+            options = zoomStartOptions,
+            selected = zoomStart,
+            groupKey = "reader_pager_zoom_start",
+            onSelect = viewModel.preferences.zoomStart::set,
+        )
+    }
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    CouiSheetGroupCard {
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_crop_borders),
+            pref = viewModel.preferences.cropBorders,
+        )
+        CouiSheetInsetDivider()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_landscape_zoom),
+            pref = viewModel.preferences.landscapeZoom,
+        )
+        CouiSheetInsetDivider()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_navigate_pan),
+            pref = viewModel.preferences.navigateToPan,
+        )
+        CouiSheetInsetDivider()
+        val dualPageSplitPaged by viewModel.preferences.dualPageSplitPaged.collectAsState()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_dual_page_split),
+            pref = viewModel.preferences.dualPageSplitPaged,
+        )
+        if (dualPageSplitPaged) {
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_dual_page_invert),
+                pref = viewModel.preferences.dualPageInvertPaged,
             )
         }
-    }
-
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_crop_borders),
-        pref = viewModel.preferences.cropBorders,
-    )
-
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_landscape_zoom),
-        pref = viewModel.preferences.landscapeZoom,
-    )
-
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_navigate_pan),
-        pref = viewModel.preferences.navigateToPan,
-    )
-
-    val dualPageSplitPaged by viewModel.preferences.dualPageSplitPaged.collectAsState()
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_dual_page_split),
-        pref = viewModel.preferences.dualPageSplitPaged,
-    )
-
-    if (dualPageSplitPaged) {
+        CouiSheetInsetDivider()
+        val dualPageRotateToFit by viewModel.preferences.dualPageRotateToFit.collectAsState()
         CheckboxItem(
-            label = stringResource(MR.strings.pref_dual_page_invert),
-            pref = viewModel.preferences.dualPageInvertPaged,
+            label = stringResource(MR.strings.pref_page_rotate),
+            pref = viewModel.preferences.dualPageRotateToFit,
         )
-    }
-
-    val dualPageRotateToFit by viewModel.preferences.dualPageRotateToFit.collectAsState()
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_page_rotate),
-        pref = viewModel.preferences.dualPageRotateToFit,
-    )
-
-    if (dualPageRotateToFit) {
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_page_rotate_invert),
-            pref = viewModel.preferences.dualPageRotateToFitInvert,
-        )
+        if (dualPageRotateToFit) {
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_page_rotate_invert),
+                pref = viewModel.preferences.dualPageRotateToFitInvert,
+            )
+        }
     }
 }
 
@@ -149,64 +160,72 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
 
     val navigationModeWebtoon by viewModel.preferences.navigationModeWebtoon.collectAsState()
     val webtoonNavInverted by viewModel.preferences.webtoonNavInverted.collectAsState()
-    TapZonesItems(
-        selected = navigationModeWebtoon,
-        onSelect = viewModel.preferences.navigationModeWebtoon::set,
-        invertMode = webtoonNavInverted,
-        onSelectInvertMode = viewModel.preferences.webtoonNavInverted::set,
-    )
-
     val webtoonSidePadding by viewModel.preferences.webtoonSidePadding.collectAsState()
-    SliderItem(
-        value = webtoonSidePadding,
-        valueRange = ReaderPreferences.let { it.WEBTOON_PADDING_MIN..it.WEBTOON_PADDING_MAX },
-        label = stringResource(MR.strings.pref_webtoon_side_padding),
-        valueString = numberFormat.format(webtoonSidePadding / 100f),
-        onChange = {
-            viewModel.preferences.webtoonSidePadding.set(it)
-        },
-        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    )
 
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_crop_borders),
-        pref = viewModel.preferences.cropBordersWebtoon,
-    )
-
-    val dualPageSplitWebtoon by viewModel.preferences.dualPageSplitWebtoon.collectAsState()
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_dual_page_split),
-        pref = viewModel.preferences.dualPageSplitWebtoon,
-    )
-
-    if (dualPageSplitWebtoon) {
-        CheckboxItem(
-            label = stringResource(MR.strings.pref_dual_page_invert),
-            pref = viewModel.preferences.dualPageInvertWebtoon,
+    CouiSheetGroupCard {
+        TapZonesItems(
+            selected = navigationModeWebtoon,
+            onSelect = viewModel.preferences.navigationModeWebtoon::set,
+            invertMode = webtoonNavInverted,
+            onSelectInvertMode = viewModel.preferences.webtoonNavInverted::set,
+        )
+        CouiSheetInsetDivider()
+        SliderItem(
+            value = webtoonSidePadding,
+            valueRange = ReaderPreferences.let { it.WEBTOON_PADDING_MIN..it.WEBTOON_PADDING_MAX },
+            label = stringResource(MR.strings.pref_webtoon_side_padding),
+            valueString = numberFormat.format(webtoonSidePadding / 100f),
+            onChange = {
+                viewModel.preferences.webtoonSidePadding.set(it)
+            },
+            pillColor = COUITheme.colorScheme.surfaceContainerHigh,
         )
     }
 
-    val dualPageRotateToFitWebtoon by viewModel.preferences.dualPageRotateToFitWebtoon.collectAsState()
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_page_rotate),
-        pref = viewModel.preferences.dualPageRotateToFitWebtoon,
-    )
+    Spacer(modifier = Modifier.height(12.dp))
 
-    if (dualPageRotateToFitWebtoon) {
+    CouiSheetGroupCard {
         CheckboxItem(
-            label = stringResource(MR.strings.pref_page_rotate_invert),
-            pref = viewModel.preferences.dualPageRotateToFitInvertWebtoon,
+            label = stringResource(MR.strings.pref_crop_borders),
+            pref = viewModel.preferences.cropBordersWebtoon,
+        )
+        CouiSheetInsetDivider()
+        val dualPageSplitWebtoon by viewModel.preferences.dualPageSplitWebtoon.collectAsState()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_dual_page_split),
+            pref = viewModel.preferences.dualPageSplitWebtoon,
+        )
+        if (dualPageSplitWebtoon) {
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_dual_page_invert),
+                pref = viewModel.preferences.dualPageInvertWebtoon,
+            )
+        }
+        CouiSheetInsetDivider()
+        val dualPageRotateToFitWebtoon by viewModel.preferences.dualPageRotateToFitWebtoon.collectAsState()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_page_rotate),
+            pref = viewModel.preferences.dualPageRotateToFitWebtoon,
+        )
+        if (dualPageRotateToFitWebtoon) {
+            CouiSheetInsetDivider()
+            CheckboxItem(
+                label = stringResource(MR.strings.pref_page_rotate_invert),
+                pref = viewModel.preferences.dualPageRotateToFitInvertWebtoon,
+            )
+        }
+        CouiSheetInsetDivider()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_double_tap_zoom),
+            pref = viewModel.preferences.webtoonDoubleTapZoomEnabled,
+        )
+        CouiSheetInsetDivider()
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
+            pref = viewModel.preferences.webtoonDisableZoomOut,
         )
     }
-
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_double_tap_zoom),
-        pref = viewModel.preferences.webtoonDoubleTapZoomEnabled,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
-        pref = viewModel.preferences.webtoonDisableZoomOut,
-    )
 }
 
 @Composable
@@ -216,25 +235,24 @@ internal fun TapZonesItems(
     invertMode: ReaderPreferences.TappingInvertMode,
     onSelectInvertMode: (ReaderPreferences.TappingInvertMode) -> Unit,
 ) {
-    SettingsChipRow(MR.strings.pref_viewer_nav) {
-        ReaderPreferences.TapZones.forEachIndexed { index, it ->
-            FilterChip(
-                selected = selected == index,
-                onClick = { onSelect(index) },
-                label = { Text(stringResource(it)) },
-            )
-        }
-    }
+    val tapZoneOptions = ReaderPreferences.TapZones.mapIndexed { index, res -> stringResource(res) to index }
+    ReaderSheetDropdownRow(
+        title = stringResource(MR.strings.pref_viewer_nav),
+        options = tapZoneOptions,
+        selected = selected,
+        groupKey = "reader_tap_zones",
+        onSelect = onSelect,
+    )
 
     if (selected != 5) {
-        SettingsChipRow(MR.strings.pref_read_with_tapping_inverted) {
-            ReaderPreferences.TappingInvertMode.entries.forEach {
-                FilterChip(
-                    selected = it == invertMode,
-                    onClick = { onSelectInvertMode(it) },
-                    label = { Text(stringResource(it.titleRes)) },
-                )
-            }
-        }
+        CouiSheetInsetDivider()
+        val invertOptions = ReaderPreferences.TappingInvertMode.entries.map { stringResource(it.titleRes) to it }
+        ReaderSheetDropdownRow(
+            title = stringResource(MR.strings.pref_read_with_tapping_inverted),
+            options = invertOptions,
+            selected = invertMode,
+            groupKey = "reader_tap_invert",
+            onSelect = onSelectInvertMode,
+        )
     }
 }

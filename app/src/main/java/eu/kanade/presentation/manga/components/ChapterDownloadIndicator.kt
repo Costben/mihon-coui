@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -28,7 +26,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.CouiMenuAction
+import eu.kanade.presentation.components.CouiOverlayMenu
 import eu.kanade.tachiyomi.data.download.model.Download
 import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 import mihon.icons.custommaterialsymbols.rounded.DownloadArrow
@@ -163,22 +162,20 @@ private fun DownloadingIndicator(
                 wavelength = IndicatorWavelength,
             )
         }
-        DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
-            DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_start_downloading_now)) },
-                onClick = {
-                    onClick(ChapterDownloadAction.START_NOW)
-                    isMenuExpanded = false
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_cancel)) },
-                onClick = {
-                    onClick(ChapterDownloadAction.CANCEL)
-                    isMenuExpanded = false
-                },
-            )
-        }
+        CouiOverlayMenu(
+            expanded = isMenuExpanded,
+            onDismissRequest = { isMenuExpanded = false },
+            actions = listOf(
+                CouiMenuAction(
+                    title = stringResource(MR.strings.action_start_downloading_now),
+                    onClick = { onClick(ChapterDownloadAction.START_NOW) },
+                ),
+                CouiMenuAction(
+                    title = stringResource(MR.strings.action_cancel),
+                    onClick = { onClick(ChapterDownloadAction.CANCEL) },
+                ),
+            ),
+        )
         Icon(
             imageVector = CustomMaterialSymbols.Rounded.DownloadArrow,
             contentDescription = null,
@@ -212,15 +209,16 @@ private fun DownloadedIndicator(
             modifier = Modifier.size(IndicatorSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
-            DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_delete)) },
-                onClick = {
-                    onClick(ChapterDownloadAction.DELETE)
-                    isMenuExpanded = false
-                },
-            )
-        }
+        CouiOverlayMenu(
+            expanded = isMenuExpanded,
+            onDismissRequest = { isMenuExpanded = false },
+            actions = listOf(
+                CouiMenuAction(
+                    title = stringResource(MR.strings.action_delete),
+                    onClick = { onClick(ChapterDownloadAction.DELETE) },
+                ),
+            ),
+        )
     }
 }
 

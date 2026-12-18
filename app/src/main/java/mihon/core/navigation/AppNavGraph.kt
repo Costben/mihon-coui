@@ -32,6 +32,9 @@ import eu.kanade.tachiyomi.ui.browse.migration.search.MigrateSourceSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
+import eu.kanade.tachiyomi.ui.browse.source.local.LocalBrowserSettingsScreen
+import eu.kanade.tachiyomi.ui.browse.source.local.RemoteComicConnectionScreen
+import tachiyomi.source.local.io.RemoteComicProtocol
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
@@ -116,6 +119,15 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SourcesFilterRoute> {
         SourcesFilterScreen()
+    }
+    entry<LocalBrowserSettingsRoute> {
+        LocalBrowserSettingsScreen()
+    }
+    entry<RemoteComicConnectionRoute> { route ->
+        RemoteComicConnectionScreen(
+            RemoteComicProtocol.entries.firstOrNull { it.id == route.protocolId }
+                ?: RemoteComicProtocol.WebDav,
+        )
     }
     entry<SourcePreferencesRoute> { route ->
         SourcePreferencesScreen(route.sourceId)

@@ -1,20 +1,21 @@
 package eu.kanade.tachiyomi.ui.browse.migration.manga
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import tachiyomi.presentation.core.components.material.CouiExtendedFloatingOrb
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
@@ -72,22 +73,24 @@ fun MigrateMangaScreen(sourceId: Long) {
             )
         },
         floatingActionButton = {
-            SmallExtendedFloatingActionButton(
-                text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
-                icon = {
-                    Icon(imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward, contentDescription = null)
-                },
-                onClick = {
-                    val selection = state.selection
-                    viewModel.clearSelection()
-                    navigator.push(MigrationConfigRoute(selection.toList()))
-                },
-                expanded = lazyListState.shouldExpandFAB(),
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = state.selectionMode,
-                    alignment = Alignment.BottomEnd,
-                ),
-            )
+            AnimatedVisibility(
+                visible = state.selectionMode,
+                enter = scaleIn(),
+                exit = scaleOut(),
+            ) {
+                CouiExtendedFloatingOrb(
+                    text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
+                    icon = {
+                        Icon(imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward, contentDescription = null)
+                    },
+                    onClick = {
+                        val selection = state.selection
+                        viewModel.clearSelection()
+                        navigator.push(MigrationConfigRoute(selection.toList()))
+                    },
+                    expanded = lazyListState.shouldExpandFAB(),
+                )
+            }
         },
     ) { contentPadding ->
         if (state.isEmpty) {

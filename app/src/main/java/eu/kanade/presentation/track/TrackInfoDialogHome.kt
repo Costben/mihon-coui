@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,7 +47,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.CouiMenuAction
+import eu.kanade.presentation.components.CouiOverlayMenu
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
@@ -338,51 +338,48 @@ private fun TrackInfoItemMenu(
                 contentDescription = stringResource(MR.strings.label_more),
             )
         }
-        DropdownMenu(
+        CouiOverlayMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.action_open_in_browser)) },
-                onClick = {
-                    onOpenInBrowser()
-                    expanded = false
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.action_copy_link)) },
-                onClick = {
-                    onCopyLink()
-                    expanded = false
-                },
-            )
-            if (onTogglePrivate != null) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
+            actions = buildList {
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.action_open_in_browser),
+                        groupKey = "actions",
+                        onClick = onOpenInBrowser,
+                    ),
+                )
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.action_copy_link),
+                        groupKey = "actions",
+                        onClick = onCopyLink,
+                    ),
+                )
+                if (onTogglePrivate != null) {
+                    add(
+                        CouiMenuAction(
+                            title = stringResource(
                                 if (private) {
                                     MR.strings.action_toggle_private_off
                                 } else {
                                     MR.strings.action_toggle_private_on
                                 },
                             ),
-                        )
-                    },
-                    onClick = {
-                        onTogglePrivate()
-                        expanded = false
-                    },
+                            groupKey = "actions",
+                            onClick = onTogglePrivate,
+                        ),
+                    )
+                }
+                add(
+                    CouiMenuAction(
+                        title = stringResource(MR.strings.action_remove),
+                        groupKey = "danger",
+                        onClick = onRemoved,
+                    ),
                 )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(MR.strings.action_remove)) },
-                onClick = {
-                    onRemoved()
-                    expanded = false
-                },
-            )
-        }
+            },
+        )
     }
 }
 

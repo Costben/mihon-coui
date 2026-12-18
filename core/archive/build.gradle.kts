@@ -12,5 +12,7 @@ android {
 dependencies {
     implementation(libs.jsoup)
     implementation(libs.archive)
+    implementation(libs.commons.compress)
+    implementation(libs.okio)
     implementation(libs.unifile)
 }

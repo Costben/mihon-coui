@@ -1,70 +1,80 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.flow.drop
+import io.github.suqi8.coui.kmp.basic.AppBarBlurOverlay
+import io.github.suqi8.coui.kmp.basic.AppBarBlurOverlayDefaults
+import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.HighlightedIconButton
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.basic.TopAppBarDefaults as CouiTopAppBarDefaults
+import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
+import io.github.suqi8.coui.kmp.basic.couiTopAppBarActionItem
+import io.github.suqi8.coui.kmp.blur.LocalBackdrop
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.rememberGalleryDensity
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.couiPopupPositionProvider
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
-import tachiyomi.presentation.core.util.runOnEnterKeyPressed
-import tachiyomi.presentation.core.util.secondaryItemAlpha
-import tachiyomi.presentation.core.util.showSoftKeyboard
 
 @Composable
 fun AppBar(
@@ -85,6 +95,8 @@ fun AppBar(
     actionModeActions: @Composable RowScope.() -> Unit = {},
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrollFractionProvider: (() -> Float)? = null,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val isActionMode by remember(actionModeCounter) {
         derivedStateOf { actionModeCounter > 0 }
@@ -95,9 +107,9 @@ fun AppBar(
         backgroundColor = backgroundColor,
         titleContent = {
             if (isActionMode) {
-                AppBarTitle(actionModeCounter.toString())
+                AppBarTitle(actionModeCounter.toString(), isPrimary = false)
             } else {
-                AppBarTitle(title, subtitle = subtitle)
+                AppBarTitle(title, subtitle = subtitle, isPrimary = navigateUp == null)
             }
         },
         navigateUp = navigateUp,
@@ -112,6 +124,8 @@ fun AppBar(
         isActionMode = isActionMode,
         onCancelActionMode = onCancelActionMode,
         scrollBehavior = scrollBehavior,
+        scrollFractionProvider = scrollFractionProvider,
+        bottomContent = bottomContent,
     )
 }
 
@@ -132,36 +146,123 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrollFractionProvider: (() -> Float)? = null,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier,
-    ) {
-        TopAppBar(
-            navigationIcon = {
+    val backdrop = LocalBackdrop.current
+    val density = LocalDensity.current
+    val isPrimaryPage = navigateUp == null && !isActionMode
+    val extraHeight: Dp = if (bottomContent != null) {
+        AppBarBlurOverlayDefaults.TwoRowExtraHeight
+    } else {
+        AppBarBlurOverlayDefaults.ExtraHeight
+    }
+
+    val barRow: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.statusBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CouiAppBarHeight)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (isActionMode) {
-                    IconButton(onClick = onCancelActionMode) {
+                    HighlightedIconButton(
+                        onClick = onCancelActionMode,
+                        modifier = Modifier
+                            .padding(end = 12.dp)
+                            .couiTopAppBarActionItem(),
+                    ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,
                             contentDescription = stringResource(MR.strings.action_cancel),
+                            tint = COUITheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
-                } else {
-                    navigateUp?.let {
-                        IconButton(onClick = it) {
-                            UpIcon(navigationIcon = navigationIcon)
-                        }
+                } else if (navigateUp != null) {
+                    HighlightedIconButton(
+                        onClick = navigateUp,
+                        modifier = Modifier
+                            .padding(end = 12.dp)
+                            .couiTopAppBarActionItem(),
+                    ) {
+                        UpIcon(navigationIcon = navigationIcon)
                     }
                 }
-            },
-            title = titleContent,
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = backgroundColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    elevation = if (isActionMode) 3.dp else 0.dp,
-                ),
-            ),
-            scrollBehavior = scrollBehavior,
-        )
+
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides COUITheme.colorScheme.onSurface,
+                    ) {
+                        titleContent()
+                    }
+                }
+
+                val actionDensity = if (isPrimaryPage) rememberGalleryDensity() else density
+                CompositionLocalProvider(
+                    LocalContentColor provides COUITheme.colorScheme.onSurface,
+                    LocalDensity provides actionDensity,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(
+                            CouiTopAppBarDefaults.ActionMenuItemSpacing,
+                            Alignment.End,
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = actions,
+                    )
+                }
+            }
+
+            bottomContent?.invoke()
+        }
+    }
+
+    val useGlass = backgroundColor == null
+    if (useGlass) {
+        val resolvedScrollFraction: () -> Float = scrollFractionProvider ?: {
+            if (scrollBehavior != null) {
+                val scrolledPx = (-scrollBehavior.state.contentOffset).coerceAtLeast(0f)
+                AppBarBlurOverlayDefaults.scrollAlpha(scrolledPx, density)
+            } else {
+                0f
+            }
+        }
+        val overlayColor = if (COUITheme.colorScheme.surface == Color.Black) {
+            Color.Black
+        } else {
+            AppBarBlurOverlayDefaults.containerColor()
+        }
+        AppBarBlurOverlay(
+            scrollFraction = resolvedScrollFraction,
+            modifier = modifier.fillMaxWidth(),
+            containerColor = overlayColor,
+            backdrop = backdrop,
+            extraHeight = extraHeight,
+        ) {
+            barRow()
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(backgroundColor),
+        ) {
+            barRow()
+        }
     }
 }
 
@@ -170,11 +271,20 @@ fun AppBarTitle(
     title: String?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    isPrimary: Boolean = false,
 ) {
+    val density = LocalDensity.current
+    val titleFontSize = with(density) { (if (isPrimary && subtitle == null) 24.dp else 18.dp).toSp() }
+    val titleWeight = if (isPrimary && subtitle == null) FontWeight.SemiBold else FontWeight(550)
     Column(modifier = modifier) {
         title?.let {
             Text(
                 text = it,
+                style = COUITheme.textStyles.title3.copy(
+                    fontWeight = titleWeight,
+                    fontSize = titleFontSize,
+                ),
+                color = COUITheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -182,7 +292,8 @@ fun AppBarTitle(
         subtitle?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.bodyMedium,
+                style = COUITheme.textStyles.footnote1,
+                color = COUITheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.basicMarquee(
@@ -199,25 +310,27 @@ fun AppBarActions(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    actions.filterIsInstance<AppBar.Action>().forEach {
+    actions.filterIsInstance<AppBar.Action>().forEach { action ->
         TooltipBox(
             positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
             tooltip = {
                 PlainTooltip {
-                    Text(it.title)
+                    Text(action.title)
                 }
             },
             state = rememberTooltipState(),
             focusable = false,
         ) {
-            IconButton(
-                onClick = it.onClick,
-                enabled = it.enabled,
+            HighlightedIconButton(
+                onClick = action.onClick,
+                enabled = action.enabled,
+                modifier = Modifier.couiTopAppBarActionItem(),
             ) {
                 Icon(
-                    imageVector = it.icon,
-                    tint = it.iconTint ?: LocalContentColor.current,
-                    contentDescription = it.title,
+                    imageVector = action.icon,
+                    tint = action.iconTint ?: COUITheme.colorScheme.onSurface,
+                    contentDescription = action.title,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -225,38 +338,52 @@ fun AppBarActions(
 
     val overflowActions = actions.filterIsInstance<AppBar.OverflowAction>()
     if (overflowActions.isNotEmpty()) {
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = {
-                PlainTooltip {
-                    Text(stringResource(MR.strings.action_menu_overflow_description))
-                }
-            },
-            state = rememberTooltipState(),
-            focusable = false,
-        ) {
-            IconButton(
-                onClick = { showMenu = !showMenu },
+        Box {
+            TooltipBox(
+                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = {
+                    PlainTooltip {
+                        Text(stringResource(MR.strings.action_menu_overflow_description))
+                    }
+                },
+                state = rememberTooltipState(),
+                focusable = false,
             ) {
-                Icon(
-                    MaterialSymbols.Rounded.MoreVert,
-                    contentDescription = stringResource(MR.strings.action_menu_overflow_description),
-                )
+                HighlightedIconButton(
+                    onClick = { showMenu = !showMenu },
+                    modifier = Modifier.couiTopAppBarActionItem(),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.MoreVert,
+                        tint = COUITheme.colorScheme.onSurface,
+                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
-        }
 
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            overflowActions.forEach {
-                DropdownMenuItem(
-                    onClick = {
-                        it.onClick()
-                        showMenu = false
-                    },
-                    text = { Text(it.title, fontWeight = FontWeight.Normal) },
-                )
+            OverlayListPopup(
+                show = showMenu,
+                popupPositionProvider = couiPopupPositionProvider(PopupPositionProvider.Align.End),
+                alignment = PopupPositionProvider.Align.End,
+                onDismissRequest = { showMenu = false },
+            ) {
+                ListPopupColumn {
+                    overflowActions.forEachIndexed { index, action ->
+                        DropdownImpl(
+                            item = DropdownItem(text = action.title),
+                            optionSize = overflowActions.size,
+                            isSelected = false,
+                            index = index,
+                            groupKey = "overflow",
+                            role = Role.Button,
+                            onSelectedIndexChange = {
+                                showMenu = false
+                                action.onClick()
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -278,148 +405,172 @@ fun SearchToolbar(
     placeholderText: String? = null,
     onSearch: (String) -> Unit = {},
     onClickCloseSearch: () -> Unit = { onChangeSearchQuery(null) },
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    @Suppress("UNUSED_PARAMETER")
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
-    val focusRequester = remember { FocusRequester() }
-    val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
-    val currentOnChangeSearchQuery by rememberUpdatedState(onChangeSearchQuery)
-    val searchOpen by rememberUpdatedState(searchQuery != null)
-
-    LaunchedEffect(searchFieldState) {
-        snapshotFlow { searchFieldState.text.toString() }
-            .drop(1)
-            .collect { if (searchOpen) currentOnChangeSearchQuery(it) }
+    val backdrop = LocalBackdrop.current
+    val density = LocalDensity.current
+    val extraHeight: Dp = if (bottomContent != null) {
+        AppBarBlurOverlayDefaults.TwoRowExtraHeight
+    } else {
+        AppBarBlurOverlayDefaults.ExtraHeight
     }
-    LaunchedEffect(searchQuery) {
-        when {
-            searchQuery == null -> searchFieldState.clearText()
-            searchQuery != searchFieldState.text.toString() -> {
-                searchFieldState.setTextAndPlaceCursorAtEnd(searchQuery)
-            }
+    val scrollFractionProvider: () -> Float = {
+        if (scrollBehavior != null) {
+            val scrolledPx = (-scrollBehavior.state.contentOffset).coerceAtLeast(0f)
+            AppBarBlurOverlayDefaults.scrollAlpha(scrolledPx, density)
+        } else {
+            0f
         }
     }
 
-    AppBar(
-        modifier = modifier,
-        titleContent = {
-            if (searchQuery == null) return@AppBar titleContent()
-
-            val keyboardController = LocalSoftwareKeyboardController.current
-            val focusManager = LocalFocusManager.current
-            val inputModeManager = LocalInputModeManager.current
-
-            val searchAndClearFocus: () -> Unit = f@{
-                val query = searchFieldState.text.toString()
-                if (query.isBlank()) return@f
-                onSearch(query)
-                focusManager.clearFocus()
-                keyboardController?.hide()
-                if (inputModeManager.inputMode == InputMode.Keyboard) {
-                    focusManager.moveFocus(FocusDirection.Next)
+    val overlayColor = if (COUITheme.colorScheme.surface == Color.Black) {
+        Color.Black
+    } else {
+        AppBarBlurOverlayDefaults.containerColor()
+    }
+    AppBarBlurOverlay(
+        scrollFraction = scrollFractionProvider,
+        modifier = modifier.fillMaxWidth(),
+        containerColor = overlayColor,
+        backdrop = backdrop,
+        extraHeight = extraHeight,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.statusBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides COUITheme.colorScheme.onSurface,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(CouiAppBarHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TopAppBarSearchBar(
+                        query = searchQuery.orEmpty(),
+                        onQueryChange = { onChangeSearchQuery(it) },
+                        expanded = searchQuery != null,
+                        onExpandedChange = { active ->
+                            if (active) {
+                                onChangeSearchQuery("")
+                            } else {
+                                onClickCloseSearch()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = placeholderText ?: stringResource(MR.strings.action_search_hint),
+                        cancelText = stringResource(MR.strings.action_cancel),
+                        onSearch = { query ->
+                            if (query.isNotBlank()) {
+                                onSearch(query)
+                            }
+                        },
+                        onCancel = onClickCloseSearch,
+                        showSearchButton = searchEnabled,
+                        searchButtonContentDescription = stringResource(MR.strings.action_search),
+                        backdrop = backdrop,
+                        gradientColor = Color.Transparent,
+                        titleContent = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (navigateUp != null) {
+                                    HighlightedIconButton(
+                                        onClick = navigateUp,
+                                        modifier = Modifier
+                                            .padding(end = 12.dp)
+                                            .couiTopAppBarActionItem(),
+                                    ) {
+                                        UpIcon()
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    titleContent()
+                                }
+                            }
+                        },
+                        extraActions = actions,
+                        trailingIcon = {
+                            if (!searchQuery.isNullOrEmpty()) {
+                                SearchClearButton(onClick = { onChangeSearchQuery("") })
+                            }
+                        },
+                    )
                 }
             }
 
-            BasicTextField(
-                state = searchFieldState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .runOnEnterKeyPressed(action = searchAndClearFocus)
-                    .showSoftKeyboard(remember { searchQuery.isEmpty() })
-                    .clearFocusOnSoftKeyboardHide(),
-                textStyle = MaterialTheme.typography.titleMedium.copy(
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 18.sp,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = { searchAndClearFocus() },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+            bottomContent?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun SearchClearButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
+    val discColor = if (isDark) Color(0xFF696969) else Color(0x42000000)
+
+    Box(
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(
                 interactionSource = interactionSource,
-                decorator = TextFieldDefaults.decorator(
-                    state = searchFieldState,
-                    enabled = true,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    outputTransformation = null,
-                    interactionSource = interactionSource,
-                    placeholder = {
-                        Text(
-                            modifier = Modifier.secondaryItemAlpha(),
-                            text = (placeholderText ?: stringResource(MR.strings.action_search_hint)),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Normal,
-                            ),
-                        )
-                    },
-                    container = {},
-                ),
-            )
-        },
-        navigateUp = if (searchQuery == null) navigateUp else onClickCloseSearch,
-        actions = {
-            key("search") {
-                val onClick = { onChangeSearchQuery("") }
-
-                if (!searchEnabled) {
-                    // Don't show search action
-                } else if (searchQuery == null) {
-                    TooltipBox(
-                        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                        tooltip = {
-                            PlainTooltip {
-                                Text(stringResource(MR.strings.action_search))
-                            }
-                        },
-                        state = rememberTooltipState(),
-                        focusable = false,
-                    ) {
-                        IconButton(
-                            onClick = onClick,
-                        ) {
-                            Icon(
-                                MaterialSymbols.Rounded.Search,
-                                contentDescription = stringResource(MR.strings.action_search),
-                            )
-                        }
-                    }
-                } else if (searchQuery.isNotEmpty()) {
-                    TooltipBox(
-                        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                        tooltip = {
-                            PlainTooltip {
-                                Text(stringResource(MR.strings.action_reset))
-                            }
-                        },
-                        state = rememberTooltipState(),
-                        focusable = false,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                searchFieldState.clearText()
-                                onClick()
-                                focusRequester.requestFocus()
-                            },
-                        ) {
-                            Icon(
-                                MaterialSymbols.Rounded.Close,
-                                contentDescription = stringResource(MR.strings.action_reset),
-                            )
-                        }
-                    }
-                }
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(discColor)
+                .graphicsLayer {
+                    alpha = if (isPressed) 0.65f else 1f
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(8.dp)) {
+                val strokeWidth = 1.6.dp.toPx()
+                val cap = StrokeCap.Square
+                drawLine(
+                    color = Color.White,
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = strokeWidth,
+                    cap = cap,
+                )
+                drawLine(
+                    color = Color.White,
+                    start = Offset(size.width, 0f),
+                    end = Offset(0f, size.height),
+                    strokeWidth = strokeWidth,
+                    cap = cap,
+                )
             }
-
-            key("actions") { actions() }
-        },
-        isActionMode = false,
-        scrollBehavior = scrollBehavior,
-    )
+        }
+    }
 }
 
 @Composable
@@ -431,10 +582,13 @@ fun UpIcon(
         ?: MaterialSymbols.AutoMirroredRounded.ArrowBack
     Icon(
         imageVector = icon,
+        tint = COUITheme.colorScheme.onSurface,
         contentDescription = stringResource(MR.strings.action_bar_up_description),
-        modifier = modifier,
+        modifier = modifier.size(22.dp),
     )
 }
+
+private val CouiAppBarHeight = 56.dp
 
 sealed interface AppBar {
     sealed interface AppBarAction

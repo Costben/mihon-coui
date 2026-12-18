@@ -1,55 +1,37 @@
 package eu.kanade.presentation.manga.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.DownloadDropdownMenu
-import eu.kanade.presentation.components.DropdownMenu
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import eu.kanade.presentation.manga.DownloadAction
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import io.github.suqi8.coui.kmp.basic.BottomFloatingNavigationBar
+import io.github.suqi8.coui.kmp.basic.BottomFloatingNavigationBarDefaults
+import io.github.suqi8.coui.kmp.basic.BottomFloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.rememberGalleryDensity
 import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 import mihon.icons.custommaterialsymbols.rounded.DonePrevious
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -63,8 +45,15 @@ import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.couiPopupPositionProvider
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import kotlin.time.Duration.Companion.seconds
+
+private data class FloatingBarAction(
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
 
 @Composable
 fun MangaBottomActionMenu(
@@ -78,153 +67,136 @@ fun MangaBottomActionMenu(
     onDownloadClicked: (() -> Unit)? = null,
     onDeleteClicked: (() -> Unit)? = null,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(expandFrom = Alignment.Bottom),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
-    ) {
-        val scope = rememberCoroutineScope()
-        Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            val haptic = LocalHapticFeedback.current
-            val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false) }
-            var resetJob by remember { mutableStateOf<Job?>(null) }
-            val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                confirm.indices.forEach { i -> confirm[i] = i == toConfirmIndex }
-                resetJob?.cancel()
-                resetJob = scope.launch {
-                    delay(1.seconds)
-                    if (isActive) confirm[toConfirmIndex] = false
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .padding(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom)
-                            .asPaddingValues(),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            ) {
-                if (onBookmarkClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_bookmark),
-                        icon = MaterialSymbols.Rounded.BookmarkAdd,
-                        toConfirm = confirm[0],
-                        onLongClick = { onLongClickItem(0) },
-                        onClick = onBookmarkClicked,
-                    )
-                }
-                if (onRemoveBookmarkClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_remove_bookmark),
-                        icon = MaterialSymbols.Rounded.BookmarkRemove,
-                        toConfirm = confirm[1],
-                        onLongClick = { onLongClickItem(1) },
-                        onClick = onRemoveBookmarkClicked,
-                    )
-                }
-                if (onMarkAsReadClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_mark_as_read),
-                        icon = MaterialSymbols.Rounded.DoneAll,
-                        toConfirm = confirm[2],
-                        onLongClick = { onLongClickItem(2) },
-                        onClick = onMarkAsReadClicked,
-                    )
-                }
-                if (onMarkAsUnreadClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_mark_as_unread),
-                        icon = MaterialSymbols.Rounded.RemoveDone,
-                        toConfirm = confirm[3],
-                        onLongClick = { onLongClickItem(3) },
-                        onClick = onMarkAsUnreadClicked,
-                    )
-                }
-                if (onMarkPreviousAsReadClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_mark_previous_as_read),
-                        icon = CustomMaterialSymbols.Rounded.DonePrevious,
-                        toConfirm = confirm[4],
-                        onLongClick = { onLongClickItem(4) },
-                        onClick = onMarkPreviousAsReadClicked,
-                    )
-                }
-                if (onDownloadClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_download),
-                        icon = MaterialSymbols.Rounded.Download,
-                        toConfirm = confirm[5],
-                        onLongClick = { onLongClickItem(5) },
-                        onClick = onDownloadClicked,
-                    )
-                }
-                if (onDeleteClicked != null) {
-                    Button(
-                        title = stringResource(MR.strings.action_delete),
-                        icon = MaterialSymbols.Rounded.Delete,
-                        toConfirm = confirm[6],
-                        onLongClick = { onLongClickItem(6) },
-                        onClick = onDeleteClicked,
-                    )
-                }
-            }
+    val actions = buildList {
+        if (onBookmarkClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_bookmark),
+                    icon = MaterialSymbols.Rounded.BookmarkAdd,
+                    onClick = onBookmarkClicked,
+                ),
+            )
+        }
+        if (onRemoveBookmarkClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_remove_bookmark),
+                    icon = MaterialSymbols.Rounded.BookmarkRemove,
+                    onClick = onRemoveBookmarkClicked,
+                ),
+            )
+        }
+        if (onMarkAsReadClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_mark_as_read),
+                    icon = MaterialSymbols.Rounded.DoneAll,
+                    onClick = onMarkAsReadClicked,
+                ),
+            )
+        }
+        if (onMarkAsUnreadClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_mark_as_unread),
+                    icon = MaterialSymbols.Rounded.RemoveDone,
+                    onClick = onMarkAsUnreadClicked,
+                ),
+            )
+        }
+        if (onDownloadClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_download),
+                    icon = MaterialSymbols.Rounded.Download,
+                    onClick = onDownloadClicked,
+                ),
+            )
+        }
+        if (onMarkPreviousAsReadClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_mark_previous_as_read),
+                    icon = CustomMaterialSymbols.Rounded.DonePrevious,
+                    onClick = onMarkPreviousAsReadClicked,
+                ),
+            )
+        }
+        if (onDeleteClicked != null) {
+            add(
+                FloatingBarAction(
+                    label = stringResource(MR.strings.action_delete),
+                    icon = MaterialSymbols.Rounded.Delete,
+                    onClick = onDeleteClicked,
+                ),
+            )
         }
     }
-}
 
-@Composable
-private fun RowScope.Button(
-    title: String,
-    icon: ImageVector,
-    toConfirm: Boolean,
-    onLongClick: () -> Unit,
-    onClick: () -> Unit,
-    content: (@Composable () -> Unit)? = null,
-) {
-    val animatedWeight by animateFloatAsState(
-        targetValue = if (toConfirm) 2f else 1f,
-        label = "weight",
-    )
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .weight(animatedWeight)
-            .combinedClickable(
-                interactionSource = null,
-                indication = ripple(bounded = false),
-                onLongClick = onLongClick,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
+    val navBarBottomPadding = BottomFloatingNavigationBarDefaults.navigationBarPadding()
+    AnimatedVisibility(
+        visible = visible && actions.isNotEmpty(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = navBarBottomPadding),
+        // Slide strictly without fadeIn/fadeOut so platform blur stays active at alpha=1f.
+        enter = slideInVertically(tween(260)) { it },
+        exit = slideOutVertically(tween(220)) { it },
     ) {
-        Column(
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+        val primaryActions = if (actions.size <= 5) actions else actions.take(4)
+        val overflowActions = if (actions.size <= 5) emptyList() else actions.drop(4)
+        var overflowExpanded by remember { mutableStateOf(false) }
+
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-            )
-            AnimatedVisibility(
-                visible = toConfirm,
-                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+            CompositionLocalProvider(
+                LocalDensity provides rememberGalleryDensity(),
             ) {
-                Text(
-                    text = title,
-                    overflow = TextOverflow.Visible,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                BottomFloatingNavigationBar {
+                    primaryActions.forEach { action ->
+                        FloatingActionNavItem(
+                            label = action.label,
+                            icon = action.icon,
+                            onClick = action.onClick,
+                        )
+                    }
+                    if (overflowActions.isNotEmpty()) {
+                        FloatingActionNavItem(
+                            label = stringResource(MR.strings.label_more),
+                            icon = MaterialSymbols.Rounded.MoreVert,
+                            onClick = { overflowExpanded = true },
+                            popupContent = {
+                                OverlayListPopup(
+                                    show = overflowExpanded,
+                                    popupPositionProvider = couiPopupPositionProvider(PopupPositionProvider.Align.TopEnd),
+                                    alignment = PopupPositionProvider.Align.TopEnd,
+                                    onDismissRequest = { overflowExpanded = false },
+                                ) {
+                                    ListPopupColumn {
+                                        overflowActions.forEachIndexed { index, overflow ->
+                                            DropdownImpl(
+                                                item = DropdownItem(text = overflow.label),
+                                                optionSize = overflowActions.size,
+                                                isSelected = false,
+                                                index = index,
+                                                groupKey = "actions",
+                                                role = Role.Button,
+                                                onSelectedIndexChange = {
+                                                    overflowExpanded = false
+                                                    overflow.onClick()
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
-        content?.invoke()
     }
 }
 
@@ -239,114 +211,134 @@ fun LibraryBottomActionMenu(
     onMigrateClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val navBarBottomPadding = BottomFloatingNavigationBarDefaults.navigationBarPadding()
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(animationSpec = tween(delayMillis = 300)),
-        exit = shrinkVertically(animationSpec = tween()),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = navBarBottomPadding),
+        // Slide strictly without fadeIn/fadeOut so platform blur stays active at alpha=1f.
+        enter = slideInVertically(tween(260)) { it },
+        exit = slideOutVertically(tween(220)) { it },
     ) {
-        val scope = rememberCoroutineScope()
-        Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        val itemOverflow = onDownloadClicked != null
+        var downloadExpanded by remember { mutableStateOf(false) }
+        var overflowExpanded by remember { mutableStateOf(false) }
+
+        val downloadOptions = if (onDownloadClicked != null) {
+            listOf(
+                DownloadAction.NEXT_1_CHAPTER to pluralStringResource(MR.plurals.download_amount, 1, 1),
+                DownloadAction.NEXT_5_CHAPTERS to pluralStringResource(MR.plurals.download_amount, 5, 5),
+                DownloadAction.NEXT_10_CHAPTERS to pluralStringResource(MR.plurals.download_amount, 10, 10),
+                DownloadAction.NEXT_25_CHAPTERS to pluralStringResource(MR.plurals.download_amount, 25, 25),
+                DownloadAction.UNREAD_CHAPTERS to stringResource(MR.strings.download_unread),
+                DownloadAction.BOOKMARKED_CHAPTERS to stringResource(MR.strings.download_bookmarked),
+            )
+        } else {
+            emptyList()
+        }
+        val overflowOptions = listOf(
+            stringResource(MR.strings.migrate) to onMigrateClicked,
+            stringResource(MR.strings.action_delete) to onDeleteClicked,
+        )
+
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            val haptic = LocalHapticFeedback.current
-            val confirm = remember { mutableStateListOf(false, false, false, false, false, false) }
-            var resetJob by remember { mutableStateOf<Job?>(null) }
-            val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                confirm.indices.forEach { i -> confirm[i] = i == toConfirmIndex }
-                resetJob?.cancel()
-                resetJob = scope.launch {
-                    delay(1.seconds)
-                    if (isActive) confirm[toConfirmIndex] = false
-                }
-            }
-            val itemOverflow = onDownloadClicked != null
-            Row(
-                modifier = Modifier
-                    .windowInsetsPadding(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+            CompositionLocalProvider(
+                LocalDensity provides rememberGalleryDensity(),
             ) {
-                Button(
-                    title = stringResource(MR.strings.action_move_category),
-                    icon = MaterialSymbols.AutoMirroredRounded.Label,
-                    toConfirm = confirm[0],
-                    onLongClick = { onLongClickItem(0) },
-                    onClick = onChangeCategoryClicked,
-                )
-                Button(
-                    title = stringResource(MR.strings.action_mark_as_read),
-                    icon = MaterialSymbols.Rounded.DoneAll,
-                    toConfirm = confirm[1],
-                    onLongClick = { onLongClickItem(1) },
-                    onClick = onMarkAsReadClicked,
-                )
-                Button(
-                    title = stringResource(MR.strings.action_mark_as_unread),
-                    icon = MaterialSymbols.Rounded.RemoveDone,
-                    toConfirm = confirm[2],
-                    onLongClick = { onLongClickItem(2) },
-                    onClick = onMarkAsUnreadClicked,
-                )
-                if (onDownloadClicked != null) {
-                    var downloadExpanded by remember { mutableStateOf(false) }
-                    Button(
-                        title = stringResource(MR.strings.action_download),
-                        icon = MaterialSymbols.Rounded.Download,
-                        toConfirm = confirm[3],
-                        onLongClick = { onLongClickItem(3) },
-                        onClick = { downloadExpanded = !downloadExpanded },
-                    ) {
-                        DownloadDropdownMenu(
-                            expanded = downloadExpanded,
-                            onDismissRequest = { downloadExpanded = false },
-                            onDownloadClicked = onDownloadClicked,
-                            offset = BottomBarMenuDpOffset,
+                BottomFloatingNavigationBar {
+                    FloatingActionNavItem(
+                        label = stringResource(MR.strings.action_move_category),
+                        icon = MaterialSymbols.AutoMirroredRounded.Label,
+                        onClick = onChangeCategoryClicked,
+                    )
+                    FloatingActionNavItem(
+                        label = stringResource(MR.strings.action_mark_as_read),
+                        icon = MaterialSymbols.Rounded.DoneAll,
+                        onClick = onMarkAsReadClicked,
+                    )
+                    FloatingActionNavItem(
+                        label = stringResource(MR.strings.action_mark_as_unread),
+                        icon = MaterialSymbols.Rounded.RemoveDone,
+                        onClick = onMarkAsUnreadClicked,
+                    )
+                    if (onDownloadClicked != null) {
+                        FloatingActionNavItem(
+                            label = stringResource(MR.strings.action_download),
+                            icon = MaterialSymbols.Rounded.Download,
+                            onClick = { downloadExpanded = true },
+                            popupContent = {
+                                OverlayListPopup(
+                                    show = downloadExpanded,
+                                    popupPositionProvider = couiPopupPositionProvider(PopupPositionProvider.Align.TopEnd),
+                                    alignment = PopupPositionProvider.Align.TopEnd,
+                                    onDismissRequest = { downloadExpanded = false },
+                                ) {
+                                    ListPopupColumn {
+                                        downloadOptions.forEachIndexed { index, (action, title) ->
+                                            DropdownImpl(
+                                                item = DropdownItem(text = title),
+                                                optionSize = downloadOptions.size,
+                                                isSelected = false,
+                                                index = index,
+                                                groupKey = "download",
+                                                role = Role.Button,
+                                                onSelectedIndexChange = {
+                                                    downloadExpanded = false
+                                                    onDownloadClicked(action)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            },
                         )
                     }
-                }
-                if (!itemOverflow) {
-                    Button(
-                        title = stringResource(MR.strings.migrate),
-                        icon = MaterialSymbols.Rounded.SwapCalls,
-                        toConfirm = confirm[4],
-                        onLongClick = { onLongClickItem(4) },
-                        onClick = onMigrateClicked,
-                    )
-                    Button(
-                        title = stringResource(MR.strings.action_delete),
-                        icon = MaterialSymbols.Rounded.Delete,
-                        toConfirm = confirm[5],
-                        onLongClick = { onLongClickItem(5) },
-                        onClick = onDeleteClicked,
-                    )
-                } else {
-                    var overflowMenuOpen by remember { mutableStateOf(false) }
-                    Button(
-                        title = stringResource(MR.strings.label_more),
-                        icon = MaterialSymbols.Rounded.MoreVert,
-                        toConfirm = false,
-                        onLongClick = {},
-                        onClick = { overflowMenuOpen = true },
-                    ) {
-                        DropdownMenu(
-                            expanded = overflowMenuOpen,
-                            onDismissRequest = { overflowMenuOpen = false },
-                            offset = BottomBarMenuDpOffset,
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(MR.strings.migrate)) },
-                                onClick = onMigrateClicked,
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(MR.strings.action_delete)) },
-                                onClick = onDeleteClicked,
-                            )
-                        }
+                    if (!itemOverflow) {
+                        FloatingActionNavItem(
+                            label = stringResource(MR.strings.migrate),
+                            icon = MaterialSymbols.Rounded.SwapCalls,
+                            onClick = onMigrateClicked,
+                        )
+                        FloatingActionNavItem(
+                            label = stringResource(MR.strings.action_delete),
+                            icon = MaterialSymbols.Rounded.Delete,
+                            onClick = onDeleteClicked,
+                        )
+                    } else {
+                        FloatingActionNavItem(
+                            label = stringResource(MR.strings.label_more),
+                            icon = MaterialSymbols.Rounded.MoreVert,
+                            onClick = { overflowExpanded = true },
+                            popupContent = {
+                                OverlayListPopup(
+                                    show = overflowExpanded,
+                                    popupPositionProvider = couiPopupPositionProvider(PopupPositionProvider.Align.TopEnd),
+                                    alignment = PopupPositionProvider.Align.TopEnd,
+                                    onDismissRequest = { overflowExpanded = false },
+                                ) {
+                                    ListPopupColumn {
+                                        overflowOptions.forEachIndexed { index, (title, callback) ->
+                                            DropdownImpl(
+                                                item = DropdownItem(text = title),
+                                                optionSize = overflowOptions.size,
+                                                isSelected = false,
+                                                index = index,
+                                                groupKey = "overflow",
+                                                role = Role.Button,
+                                                onSelectedIndexChange = {
+                                                    overflowExpanded = false
+                                                    callback()
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                        )
                     }
                 }
             }
@@ -354,4 +346,28 @@ fun LibraryBottomActionMenu(
     }
 }
 
-private val BottomBarMenuDpOffset = DpOffset(0.dp, 0.dp)
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.FloatingActionNavItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    popupContent: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
+) {
+    val colorScheme = COUITheme.colorScheme
+    val unselectedTint = colorScheme.labelPrimaryVariant
+    val selectedTint = colorScheme.onSurface
+
+    BottomFloatingNavigationBarItem(
+        selected = false,
+        onClick = onClick,
+        label = label,
+        popupContent = popupContent,
+    ) { _, selectedAlpha, _ ->
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(BottomFloatingNavigationBarDefaults.IconSize),
+            tint = lerp(unselectedTint, selectedTint, selectedAlpha),
+        )
+    }
+}

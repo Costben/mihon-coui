@@ -12,6 +12,8 @@ android {
 
 dependencies {
     implementation(projects.presentationCore)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigationEvent)
     implementation(libs.bundles.androidx.navigation3)
 
     api(libs.composeMaterialMotion)

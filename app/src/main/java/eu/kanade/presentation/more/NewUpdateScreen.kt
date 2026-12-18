@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,12 +20,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.manga.components.MarkdownRender
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreenModel
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.UpdateDisabled
 import mihon.icons.materialsymbols.rounded.Verified
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.InfoScreen
@@ -45,25 +46,22 @@ fun NewUpdateScreen(
     var showSkipDialog by remember { mutableStateOf(false) }
     if (showSkipDialog) {
         val dismiss = { showSkipDialog = false }
-        AlertDialog(
+        CouiAlertDialog(
             onDismissRequest = dismiss,
-            title = { Text(text = stringResource(MR.strings.update_check_skip_title, versionName)) },
-            text = { Text(text = stringResource(MR.strings.update_check_skip_message)) },
-            dismissButton = {
-                TextButton(onClick = dismiss) {
-                    Text(text = stringResource(MR.strings.action_cancel))
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        dismiss()
-                        onSkipUpdate()
-                    },
-                ) {
-                    Text(text = stringResource(MR.strings.action_ok))
-                }
-            },
+            title = stringResource(MR.strings.update_check_skip_title, versionName),
+            summary = stringResource(MR.strings.update_check_skip_message),
+            dismissButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_cancel),
+                onClick = dismiss,
+            ),
+            confirmButton = DialogButtonBarAction(
+                text = stringResource(MR.strings.action_ok),
+                recommended = true,
+                onClick = {
+                    dismiss()
+                    onSkipUpdate()
+                },
+            ),
         )
     }
 

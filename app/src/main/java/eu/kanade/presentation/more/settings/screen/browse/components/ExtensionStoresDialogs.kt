@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -20,7 +16,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
+import tachiyomi.presentation.core.components.material.CouiDialogSectionLabel
+import tachiyomi.presentation.core.components.material.CouiDialogTextField
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -41,55 +41,43 @@ fun ExtensionStoreCreateDialog(
 
     val focusRequester = remember { FocusRequester() }
 
-    AlertDialog(
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
-        title = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title))
-        },
-        text = {
-            OutlinedTextField(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                state = state,
-                label = {
-                    Text(text = stringResource(MR.strings.extensionStoresScreen_addStoreInput_inputLabel))
+        title = stringResource(MR.strings.extensionStoresScreen_addStore_title),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismissRequest,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(
+                resource = if (processing) {
+                    MR.strings.extensionStoresScreen_addStore_processing
+                } else {
+                    MR.strings.action_add
                 },
-                supportingText = {
-                    val msgRes = if (storeAlreadyExists) {
-                        MR.strings.extensionStoresScreen_addStore_alreadyExists
-                    } else {
-                        MR.strings.information_required_plain
-                    }
-                    Text(text = errorMessage ?: stringResource(msgRes))
-                },
-                isError = errorMessage != null || storeAlreadyExists,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                lineLimits = TextFieldLineLimits.SingleLine,
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onCreate(state.text.toString()) },
-                enabled = !processing && state.text.isNotEmpty() && !storeAlreadyExists,
-            ) {
-                Text(
-                    text = stringResource(
-                        resource = if (processing) {
-                            MR.strings.extensionStoresScreen_addStore_processing
-                        } else {
-                            MR.strings.action_add
-                        },
-                    ),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-    )
+            ),
+            enabled = !processing && state.text.isNotEmpty() && !storeAlreadyExists,
+            recommended = true,
+            onClick = { onCreate(state.text.toString()) },
+        ),
+    ) {
+        val msgRes = if (storeAlreadyExists) {
+            MR.strings.extensionStoresScreen_addStore_alreadyExists
+        } else {
+            MR.strings.information_required_plain
+        }
+        CouiDialogTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+            state = state,
+            label = stringResource(MR.strings.extensionStoresScreen_addStoreInput_inputLabel),
+            supportingText = errorMessage ?: stringResource(msgRes),
+            isError = errorMessage != null || storeAlreadyExists,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            lineLimits = TextFieldLineLimits.SingleLine,
+        )
+    }
 
     LaunchedEffect(focusRequester) {
         focusRequester.requestFocus()
@@ -103,27 +91,22 @@ fun ExtensionStoreDeleteDialog(
     storeName: String,
     storeIndexUrl: String,
 ) {
-    AlertDialog(
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
-        title = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_deleteStore_title))
-        },
-        text = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_deleteStore_body, storeName, storeIndexUrl))
-        },
-        confirmButton = {
-            TextButton(onClick = {
+        title = stringResource(MR.strings.extensionStoresScreen_deleteStore_title),
+        summary = stringResource(MR.strings.extensionStoresScreen_deleteStore_body, storeName, storeIndexUrl),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismissRequest,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_ok),
+            recommended = true,
+            onClick = {
                 onDelete()
                 onDismissRequest()
-            }) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
+            },
+        ),
     )
 }
 
@@ -137,52 +120,42 @@ fun ExtensionStoreConfirmDialog(
     errorMessage: String?,
 ) {
     val state = rememberTextFieldState(initialText = storeIndexUrl)
-    AlertDialog(
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
-        title = {
-            Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title))
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = stringResource(MR.strings.extensionStoresScreen_addStoreDeeplink_bodyText))
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    state = state,
-                    readOnly = true,
-                    supportingText = when {
-                        storeAlreadyExists -> {
-                            {
-                                Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_alreadyExists))
-                            }
-                        }
-                        errorMessage != null -> {
-                            {
-                                Text(text = errorMessage)
-                            }
-                        }
-                        else -> null
-                    },
-                    isError = errorMessage != null || storeAlreadyExists,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onCreate, enabled = !storeAlreadyExists && !processing) {
-                Text(
-                    text = stringResource(
-                        resource = if (processing) {
-                            MR.strings.extensionStoresScreen_addStore_processing
-                        } else {
-                            MR.strings.action_add
-                        },
-                    ),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-    )
+        title = stringResource(MR.strings.extensionStoresScreen_addStore_title),
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismissRequest,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(
+                resource = if (processing) {
+                    MR.strings.extensionStoresScreen_addStore_processing
+                } else {
+                    MR.strings.action_add
+                },
+            ),
+            enabled = !storeAlreadyExists && !processing,
+            recommended = true,
+            onClick = onCreate,
+        ),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CouiDialogSectionLabel(
+                text = stringResource(MR.strings.extensionStoresScreen_addStoreDeeplink_bodyText),
+            )
+            CouiDialogTextField(
+                modifier = Modifier.fillMaxWidth(),
+                state = state,
+                label = "",
+                readOnly = true,
+                supportingText = when {
+                    storeAlreadyExists -> stringResource(MR.strings.extensionStoresScreen_addStore_alreadyExists)
+                    errorMessage != null -> errorMessage
+                    else -> null
+                },
+                isError = errorMessage != null || storeAlreadyExists,
+            )
+        }
+    }
 }

@@ -1,10 +1,13 @@
 package eu.kanade.presentation.manga.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -32,6 +36,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.data.download.model.Download
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
+import io.github.suqi8.coui.kmp.squircle.SquircleShape
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import me.saket.swipe.SwipeableActionsBox
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
@@ -71,6 +79,7 @@ fun MangaChapterListItem(
     onDownloadClick: ((ChapterDownloadAction) -> Unit)?,
     onChapterSwipe: (LibraryPreferences.ChapterSwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    cardPosition: CardListPosition = CardListPosition.Middle,
 ) {
     val start = getSwipeAction(
         action = chapterSwipeStartAction,
@@ -89,27 +98,56 @@ fun MangaChapterListItem(
         onSwipe = { onChapterSwipe(chapterSwipeEndAction) },
     )
 
-    SwipeableActionsBox(
-        modifier = Modifier.clipToBounds(),
-        startActions = listOfNotNull(start),
-        endActions = listOfNotNull(end),
-        swipeThreshold = swipeActionThreshold,
-        backgroundUntilSwipeThreshold = MaterialTheme.colorScheme.surfaceContainerLowest,
+    val corner = CardDefaults.GroupCornerRadius
+    val weight = CardDefaults.GroupWeight
+    val cardShape = when (cardPosition) {
+        CardListPosition.Full -> SquircleShape(corner, weight = weight)
+        CardListPosition.Head -> SquircleShape(
+            topStart = corner,
+            topEnd = corner,
+            bottomStart = 0.dp,
+            bottomEnd = 0.dp,
+            weight = weight,
+        )
+        CardListPosition.Tail -> SquircleShape(
+            topStart = 0.dp,
+            topEnd = 0.dp,
+            bottomStart = corner,
+            bottomEnd = corner,
+            weight = weight,
+        )
+        CardListPosition.Middle, CardListPosition.None -> RectangleShape
+    }
+    val showBottomDivider = cardPosition == CardListPosition.Head || cardPosition == CardListPosition.Middle
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(cardShape)
+            .background(COUITheme.colorScheme.surfaceContainer),
     ) {
-        Row(
-            modifier = modifier
-                .selectedBackground(selected)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                )
-                .padding(
-                    start = 16.dp,
-                    top = if (thumbnail != null) 4.dp else 12.dp,
-                    end = 8.dp,
-                    bottom = if (thumbnail != null) 4.dp else 12.dp,
-                ),
+        SwipeableActionsBox(
+            modifier = Modifier.clipToBounds(),
+            startActions = listOfNotNull(start),
+            endActions = listOfNotNull(end),
+            swipeThreshold = swipeActionThreshold,
+            backgroundUntilSwipeThreshold = COUITheme.colorScheme.surfaceContainer,
         ) {
+            Row(
+                modifier = modifier
+                    .selectedBackground(selected)
+                    .combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
+                    .padding(
+                        start = 16.dp,
+                        top = if (thumbnail != null) 6.dp else 13.dp,
+                        end = 10.dp,
+                        bottom = if (thumbnail != null) 6.dp else 13.dp,
+                    ),
+            ) {
             if (thumbnail != null) {
                 AsyncImage(
                     model = thumbnail,
@@ -206,6 +244,16 @@ fun MangaChapterListItem(
                 downloadStateProvider = downloadStateProvider,
                 downloadProgressProvider = downloadProgressProvider,
                 onClick = { onDownloadClick?.invoke(it) },
+            )
+            }
+        }
+        if (showBottomDivider) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(0.33.dp)
+                    .background(COUITheme.colorScheme.dividerLine),
             )
         }
     }

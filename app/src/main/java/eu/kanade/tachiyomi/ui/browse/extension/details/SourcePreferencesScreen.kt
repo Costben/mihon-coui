@@ -11,9 +11,6 @@ import androidx.appcompat.widget.AppCompatButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,9 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogWindowProvider
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import androidx.core.widget.doAfterTextChanged
 import androidx.preference.CheckBoxPreference
 import androidx.preference.DialogPreference
@@ -297,66 +294,57 @@ private fun EditTextPreferenceDialog(
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf<EditText?>(null) }
     var confirmEnabled by remember { mutableStateOf(true) }
-    AlertDialog(
+    CouiAlertDialog(
         onDismissRequest = onDismissRequest,
-        title = title?.let { { Text(text = it) } },
-        text = {
-            // Like the library's dialog, which shows the keyboard as it opens
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-            SideEffect { window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE) }
-            Column {
-                if (message != null) PreferenceDialogMessage(message)
-                AndroidView(
-                    factory = { viewContext ->
-                        LinearLayout(viewContext).apply {
-                            val confirmButton = object : AppCompatButton(viewContext) {
-                                init {
-                                    id = android.R.id.button1
-                                    visibility = GONE
-                                }
+        title = title,
+        dismissButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_cancel),
+            onClick = onDismissRequest,
+        ),
+        confirmButton = DialogButtonBarAction(
+            text = stringResource(MR.strings.action_ok),
+            enabled = confirmEnabled,
+            recommended = true,
+            onClick = {
+                val value = editText?.text?.toString()
+                if (value != null && preference.callChangeListener(value)) {
+                    preference.text = value
+                }
+                onDismissRequest()
+            },
+        ),
+    ) {
+        Column {
+            if (message != null) PreferenceDialogMessage(message)
+            AndroidView(
+                factory = { viewContext ->
+                    LinearLayout(viewContext).apply {
+                        val confirmButton = object : AppCompatButton(viewContext) {
+                            init {
+                                id = android.R.id.button1
+                                visibility = GONE
+                            }
 
-                                override fun setEnabled(enabled: Boolean) {
-                                    super.setEnabled(enabled)
-                                    confirmEnabled = enabled
-                                }
+                            override fun setEnabled(enabled: Boolean) {
+                                super.setEnabled(enabled)
+                                confirmEnabled = enabled
                             }
-                            addView(confirmButton)
-                            val field = EditText(viewContext).apply {
-                                // In the order the library's own dialog binds it
-                                setText(draft ?: preference.text)
-                                setSelection(text.length)
-                                setIncognito(context.appGraph.basePreferences, scope)
-                                preference.getOnBindEditTextListener()?.onBindEditText(this)
-                                doAfterTextChanged { draft = it?.toString() }
-                                // Focus only takes once attached to the dialog's window
-                                post { requestFocus() }
-                            }
-                            addView(field, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                            editText = field
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = confirmEnabled,
-                onClick = {
-                    val value = editText?.text?.toString()
-                    if (value != null && preference.callChangeListener(value)) {
-                        preference.text = value
+                        addView(confirmButton)
+                        val field = EditText(viewContext).apply {
+                            setText(draft ?: preference.text)
+                            setSelection(text.length)
+                            setIncognito(context.appGraph.basePreferences, scope)
+                            preference.getOnBindEditTextListener()?.onBindEditText(this)
+                            doAfterTextChanged { draft = it?.toString() }
+                            post { requestFocus() }
+                        }
+                        addView(field, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        editText = field
                     }
-                    onDismissRequest()
                 },
-            ) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-    )
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }

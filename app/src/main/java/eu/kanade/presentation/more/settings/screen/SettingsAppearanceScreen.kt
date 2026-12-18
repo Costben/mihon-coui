@@ -155,6 +155,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.predictiveBack,
+                    title = stringResource(MR.strings.pref_predictive_back),
+                    subtitle = stringResource(MR.strings.pref_predictive_back_summary),
+                ),
             ),
         )
     }

@@ -11,9 +11,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
+import io.github.suqi8.coui.kmp.squircle.SquircleShape
 
 enum class MangaCover(val ratio: Float) {
     Square(1f / 1f),
@@ -25,7 +27,7 @@ enum class MangaCover(val ratio: Float) {
         data: Any?,
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = MaterialTheme.shapes.extraSmall,
+        shape: Shape = SquircleShape(10.dp),
         onClick: (() -> Unit)? = null,
     ) {
         AsyncImage(

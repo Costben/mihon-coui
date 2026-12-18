@@ -23,7 +23,9 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
+import androidx.compose.foundation.pager.rememberPagerState
 import eu.kanade.presentation.library.components.LibraryContent
+import eu.kanade.presentation.library.components.LibraryTabs
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
@@ -36,6 +38,7 @@ import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.launch
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
+import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MigrationConfigRoute
@@ -46,6 +49,7 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.CouiSnackbarHost
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -80,6 +84,12 @@ fun LibraryTab() {
         started
     }
 
+    val categories = state.displayedCategories
+    val showPageTabs = (state.showCategoryTabs || !state.searchQuery.isNullOrEmpty()) &&
+        categories.isNotEmpty() &&
+        (categories.size > 1 || !categories.first().isSystemCategory)
+    val pagerState = rememberPagerState(state.coercedActiveCategoryIndex) { categories.size }
+
     Scaffold(
         topBar = { scrollBehavior ->
             val title = state.getToolbarTitle(
@@ -111,8 +121,23 @@ fun LibraryTab() {
                 },
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
-                // For scroll overlay when no tab
-                scrollBehavior = scrollBehavior.takeIf { !state.showCategoryTabs },
+                scrollBehavior = scrollBehavior,
+                bottomContent = if (showPageTabs) {
+                    {
+                        LibraryTabs(
+                            categories = categories,
+                            pagerState = pagerState,
+                            getItemCountForCategory = { state.getItemCountForCategory(it) },
+                            onTabItemClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(it)
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         },
         bottomBar = {
@@ -131,7 +156,7 @@ fun LibraryTab() {
                 },
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { CouiSnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
         when {
             state.isLoading -> {
@@ -153,13 +178,13 @@ fun LibraryTab() {
             }
             else -> {
                 LibraryContent(
-                    categories = state.displayedCategories,
+                    categories = categories,
                     searchQuery = state.searchQuery,
                     selection = state.selection,
                     contentPadding = contentPadding,
                     currentPage = state.coercedActiveCategoryIndex,
                     hasActiveFilters = state.hasActiveFilters,
-                    showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
+                    pagerState = pagerState,
                     onChangeCurrentPage = viewModel::updateActiveCategoryIndex,
                     onClickManga = { navigator.push(MangaRoute(it)) },
                     onContinueReadingClicked = { it: LibraryManga ->
@@ -184,7 +209,6 @@ fun LibraryTab() {
                     onGlobalSearchClicked = {
                         navigator.push(GlobalSearchRoute(viewModel.state.value.searchQuery ?: ""))
                     },
-                    getItemCountForCategory = { state.getItemCountForCategory(it) },
                     getDisplayMode = { viewModel.getDisplayMode() },
                     getColumnsForOrientation = { viewModel.getColumnsForOrientation(it) },
                     getItemsForCategory = { state.getItemsForCategory(it) },
@@ -229,7 +253,7 @@ fun LibraryTab() {
         null -> {}
     }
 
-    BackHandler(enabled = state.selectionMode || state.searchQuery != null) {
+    BackHandler(enabled = navigator.current == HomeRoute && (state.selectionMode || state.searchQuery != null)) {
         when {
             state.selectionMode -> viewModel.clearSelection()
             state.searchQuery != null -> viewModel.search(null)

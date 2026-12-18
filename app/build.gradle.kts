@@ -296,6 +296,7 @@ dependencies {
     implementation(libs.webgpuviewer)
 
     // UI libraries
+    implementation(libs.bundles.coui)
     implementation(libs.material)
     implementation(libs.photoView)
     implementation(libs.directionalViewPager) {

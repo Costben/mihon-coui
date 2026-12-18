@@ -1,26 +1,31 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
-import eu.kanade.presentation.components.DropdownMenu
-import eu.kanade.presentation.components.RadioMenuItem
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.Source
+import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredroundedfilled.ViewList
 import mihon.icons.materialsymbols.roundedfilled.ViewCompact
 import mihon.icons.materialsymbols.roundedfilled.ViewModule
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.couiPopupPositionProvider
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.source.local.LocalSource
 
@@ -37,6 +42,7 @@ fun BrowseSourceToolbar(
     onSettingsClick: () -> Unit,
     onSearch: (String) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     // Avoid capturing unstable source in actions lambda
     val title = source?.name
@@ -94,33 +100,38 @@ fun BrowseSourceToolbar(
                 },
             )
 
-            DropdownMenu(
-                expanded = selectingDisplayMode,
-                onDismissRequest = { selectingDisplayMode = false },
-            ) {
-                RadioMenuItem(
-                    text = { Text(text = stringResource(MR.strings.action_display_comfortable_grid)) },
-                    isChecked = displayMode == LibraryDisplayMode.ComfortableGrid,
+            val displayOptions = listOf(
+                LibraryDisplayMode.ComfortableGrid to stringResource(MR.strings.action_display_comfortable_grid),
+                LibraryDisplayMode.CompactGrid to stringResource(MR.strings.action_display_grid),
+                LibraryDisplayMode.List to stringResource(MR.strings.action_display_list),
+            )
+            Box {
+                OverlayListPopup(
+                    show = selectingDisplayMode,
+                    popupPositionProvider = couiPopupPositionProvider(PopupPositionProvider.Align.End),
+                    alignment = PopupPositionProvider.Align.End,
+                    onDismissRequest = { selectingDisplayMode = false },
                 ) {
-                    selectingDisplayMode = false
-                    onDisplayModeChange(LibraryDisplayMode.ComfortableGrid)
-                }
-                RadioMenuItem(
-                    text = { Text(text = stringResource(MR.strings.action_display_grid)) },
-                    isChecked = displayMode == LibraryDisplayMode.CompactGrid,
-                ) {
-                    selectingDisplayMode = false
-                    onDisplayModeChange(LibraryDisplayMode.CompactGrid)
-                }
-                RadioMenuItem(
-                    text = { Text(text = stringResource(MR.strings.action_display_list)) },
-                    isChecked = displayMode == LibraryDisplayMode.List,
-                ) {
-                    selectingDisplayMode = false
-                    onDisplayModeChange(LibraryDisplayMode.List)
+                    ListPopupColumn {
+                        displayOptions.forEachIndexed { index, (mode, label) ->
+                            DropdownImpl(
+                                item = DropdownItem(text = label),
+                                optionSize = displayOptions.size,
+                                isSelected = displayMode == mode,
+                                index = index,
+                                groupKey = "display_mode",
+                                role = Role.RadioButton,
+                                onSelectedIndexChange = {
+                                    selectingDisplayMode = false
+                                    onDisplayModeChange(mode)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         },
         scrollBehavior = scrollBehavior,
+        bottomContent = bottomContent,
     )
 }

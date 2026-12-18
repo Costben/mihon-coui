@@ -5,10 +5,9 @@ import android.content.Intent
 import android.provider.Settings
 import android.webkit.WebStorage
 import android.webkit.WebView
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -359,25 +358,22 @@ data object SettingsAdvancedScreen : SearchableSettings {
 
         if (shizukuMissing) {
             val dismiss = { shizukuMissing = false }
-            AlertDialog(
+            CouiAlertDialog(
                 onDismissRequest = dismiss,
-                title = { Text(text = stringResource(MR.strings.ext_installer_shizuku)) },
-                text = { Text(text = stringResource(MR.strings.ext_installer_shizuku_unavailable_dialog)) },
-                dismissButton = {
-                    TextButton(onClick = dismiss) {
-                        Text(text = stringResource(MR.strings.action_cancel))
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            dismiss()
-                            uriHandler.openUri("https://shizuku.rikka.app/download")
-                        },
-                    ) {
-                        Text(text = stringResource(MR.strings.action_ok))
-                    }
-                },
+                title = stringResource(MR.strings.ext_installer_shizuku),
+                summary = stringResource(MR.strings.ext_installer_shizuku_unavailable_dialog),
+                dismissButton = DialogButtonBarAction(
+                    text = stringResource(MR.strings.action_cancel),
+                    onClick = dismiss,
+                ),
+                confirmButton = DialogButtonBarAction(
+                    text = stringResource(MR.strings.action_ok),
+                    recommended = true,
+                    onClick = {
+                        dismiss()
+                        uriHandler.openUri("https://shizuku.rikka.app/download")
+                    },
+                ),
             )
         }
         return Preference.PreferenceGroup(

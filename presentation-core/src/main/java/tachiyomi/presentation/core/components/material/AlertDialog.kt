@@ -14,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
 fun AlertDialogContent(
@@ -31,7 +34,7 @@ fun AlertDialogContent(
         content = {
             Column {
                 CompositionLocalProvider(
-                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                    LocalContentColor provides COUITheme.colorScheme.onSurfaceVariantSummary,
                 ) {
                     val textStyle = MaterialTheme.typography.bodyMedium
                     ProvideTextStyle(textStyle) {
@@ -57,9 +60,9 @@ fun AlertDialogContent(
                         .align(Alignment.End),
                 ) {
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.primary,
+                        LocalContentColor provides COUITheme.colorScheme.primary,
                     ) {
-                        val textStyle = MaterialTheme.typography.labelLarge
+                        val textStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                         ProvideTextStyle(value = textStyle, content = buttons)
                     }
                 }
@@ -91,7 +94,7 @@ fun AlertDialogContent(
             ) {
                 icon?.let {
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.secondary,
+                        LocalContentColor provides COUITheme.colorScheme.primary,
                     ) {
                         Box(
                             Modifier
@@ -104,12 +107,14 @@ fun AlertDialogContent(
                 }
                 title?.let {
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                        LocalContentColor provides COUITheme.colorScheme.onSurface,
                     ) {
-                        val textStyle = MaterialTheme.typography.headlineSmall
+                        val textStyle = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                         ProvideTextStyle(textStyle) {
                             Box(
-                                // Align the title to the center when an icon is present.
                                 Modifier
                                     .padding(TitlePadding)
                                     .align(
@@ -131,11 +136,10 @@ fun AlertDialogContent(
     }
 }
 
-// Paddings for each of the dialog's parts.
 private val DialogPadding = 24.dp
 private val IconPadding = PaddingValues(bottom = 16.dp)
 private val TitlePadding = PaddingValues(bottom = 16.dp)
-private val TextPadding = PaddingValues(bottom = 24.dp)
+private val TextPadding = PaddingValues(bottom = 20.dp)
 
 private val MinWidth = 280.dp
 private val MaxWidth = 560.dp

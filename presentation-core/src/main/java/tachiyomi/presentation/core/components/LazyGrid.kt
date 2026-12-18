@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,7 +19,7 @@ fun FastScrollLazyVerticalGrid(
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
     thumbAllowed: () -> Boolean = { true },
-    thumbColor: Color = MaterialTheme.colorScheme.primary,
+    thumbColor: Color = Color.Unspecified,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     topContentPadding: Dp = Dp.Hairline,
     bottomContentPadding: Dp = Dp.Hairline,
@@ -32,13 +31,23 @@ fun FastScrollLazyVerticalGrid(
     userScrollEnabled: Boolean = true,
     content: LazyGridScope.() -> Unit,
 ) {
+    val resolvedTopPadding = if (topContentPadding == Dp.Hairline) {
+        contentPadding.calculateTopPadding()
+    } else {
+        topContentPadding
+    }
+    val resolvedBottomPadding = if (bottomContentPadding == Dp.Hairline) {
+        contentPadding.calculateBottomPadding()
+    } else {
+        bottomContentPadding
+    }
     VerticalGridFastScroller(
         state = state,
         modifier = modifier,
         thumbAllowed = thumbAllowed,
         thumbColor = thumbColor,
-        topContentPadding = topContentPadding,
-        bottomContentPadding = bottomContentPadding,
+        topContentPadding = resolvedTopPadding,
+        bottomContentPadding = resolvedBottomPadding,
         endContentPadding = endContentPadding,
     ) {
         LazyVerticalGrid(

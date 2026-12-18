@@ -1,24 +1,29 @@
 package eu.kanade.presentation.more
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
-import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.automirroredrounded.Label
-import mihon.icons.materialsymbols.rounded.CloudOff
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Eyeglasses2
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.QueryStats
-import mihon.icons.materialsymbols.rounded.Settings
-import mihon.icons.materialsymbols.rounded.Storage
-import mihon.icons.materialsymbols.roundedfilled.VolunteerActivism
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListPosition
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.COUISemanticIconTint
+import io.github.suqi8.coui.kmp.icon.dualtone.About
+import io.github.suqi8.coui.kmp.icon.dualtone.Downloads
+import io.github.suqi8.coui.kmp.icon.dualtone.SettingsGear
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -42,116 +47,219 @@ fun MoreScreen(
     onClickAbout: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val isDark = isSystemInDarkTheme()
+    val blue = COUISemanticIconTint.Blue.resolve(isDark)
+    val orange = COUISemanticIconTint.Orange.resolve(isDark)
+    val yellow = COUISemanticIconTint.Yellow.resolve(isDark)
+    val green = COUISemanticIconTint.Green.resolve(isDark)
+    val red = COUISemanticIconTint.Red.resolve(isDark)
+    val neutral = COUISemanticIconTint.Neutral.resolve(isDark)
 
     Scaffold { contentPadding ->
         ScrollbarLazyColumn(contentPadding = contentPadding) {
             item {
                 LogoHeader(
-                    iconPadding = PaddingValues(vertical = 32.dp),
-                )
-            }
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(MR.strings.label_downloaded_only),
-                    subtitle = stringResource(MR.strings.downloaded_only_summary),
-                    icon = MaterialSymbols.Rounded.CloudOff,
-                    checked = downloadedOnly,
-                    onCheckedChanged = onDownloadedOnlyChange,
-                )
-            }
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(MR.strings.pref_incognito_mode),
-                    subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
-                    icon = MaterialSymbols.Rounded.Eyeglasses2,
-                    checked = incognitoMode,
-                    onCheckedChanged = onIncognitoModeChange,
+                    iconPadding = PaddingValues(top = 28.dp, bottom = 20.dp),
                 )
             }
 
-            item { HorizontalDivider() }
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    insideMargin = PaddingValues(0.dp),
+                ) {
+                    SwitchPreference(
+                        checked = downloadedOnly,
+                        onCheckedChange = onDownloadedOnlyChange,
+                        title = stringResource(MR.strings.label_downloaded_only),
+                        summary = stringResource(MR.strings.downloaded_only_summary),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.DownloadedOnly,
+                                contentDescription = null,
+                                tint = blue,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Head,
+                    )
+                    SwitchPreference(
+                        checked = incognitoMode,
+                        onCheckedChange = onIncognitoModeChange,
+                        title = stringResource(MR.strings.pref_incognito_mode),
+                        summary = stringResource(MR.strings.pref_incognito_mode_summary),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.Incognito,
+                                contentDescription = null,
+                                tint = blue,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Tail,
+                    )
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(16.dp)) }
 
             item {
-                val downloadQueueState = downloadQueueStateProvider()
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_download_queue),
-                    subtitle = when (downloadQueueState) {
-                        DownloadQueueState.Stopped -> null
-                        is DownloadQueueState.Paused -> {
-                            val pending = downloadQueueState.pending
-                            if (pending == 0) {
-                                stringResource(MR.strings.paused)
-                            } else {
-                                "${stringResource(MR.strings.paused)} • ${
-                                    pluralStringResource(
-                                        MR.plurals.download_queue_summary,
-                                        count = pending,
-                                        pending,
-                                    )
-                                }"
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    insideMargin = PaddingValues(0.dp),
+                ) {
+                    val downloadQueueState = downloadQueueStateProvider()
+                    ArrowPreference(
+                        title = stringResource(MR.strings.label_download_queue),
+                        summary = when (downloadQueueState) {
+                            DownloadQueueState.Stopped -> null
+                            is DownloadQueueState.Paused -> {
+                                val pending = downloadQueueState.pending
+                                if (pending == 0) {
+                                    stringResource(MR.strings.paused)
+                                } else {
+                                    "${stringResource(MR.strings.paused)} • ${
+                                        pluralStringResource(
+                                            MR.plurals.download_queue_summary,
+                                            count = pending,
+                                            pending,
+                                        )
+                                    }"
+                                }
                             }
-                        }
-                        is DownloadQueueState.Downloading -> {
-                            val pending = downloadQueueState.pending
-                            pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
-                        }
-                    },
-                    icon = MaterialSymbols.Rounded.Download,
-                    onPreferenceClick = onClickDownloadQueue,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.categories),
-                    icon = MaterialSymbols.AutoMirroredRounded.Label,
-                    onPreferenceClick = onClickCategories,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_stats),
-                    icon = MaterialSymbols.Rounded.QueryStats,
-                    onPreferenceClick = onClickStats,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_data_storage),
-                    icon = MaterialSymbols.Rounded.Storage,
-                    onPreferenceClick = onClickDataAndStorage,
-                )
+                            is DownloadQueueState.Downloading -> {
+                                val pending = downloadQueueState.pending
+                                pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
+                            }
+                        },
+                        startAction = {
+                            Icon(
+                                imageVector = COUIIcons.DualTone.Downloads,
+                                contentDescription = null,
+                                tint = green,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Head,
+                        onClick = onClickDownloadQueue,
+                    )
+                    ArrowPreference(
+                        title = stringResource(MR.strings.categories),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.Categories,
+                                contentDescription = null,
+                                tint = yellow,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Middle,
+                        onClick = onClickCategories,
+                    )
+                    ArrowPreference(
+                        title = stringResource(MR.strings.label_stats),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.Stats,
+                                contentDescription = null,
+                                tint = blue,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Middle,
+                        onClick = onClickStats,
+                    )
+                    ArrowPreference(
+                        title = stringResource(MR.strings.label_data_storage),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.Storage,
+                                contentDescription = null,
+                                tint = green,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Tail,
+                        onClick = onClickDataAndStorage,
+                    )
+                }
             }
 
-            item { HorizontalDivider() }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
 
             item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_settings),
-                    icon = MaterialSymbols.Rounded.Settings,
-                    onPreferenceClick = onClickSettings,
-                )
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    cornerRadius = CardDefaults.GroupCornerRadius,
+                    weight = CardDefaults.GroupWeight,
+                    insideMargin = PaddingValues(0.dp),
+                ) {
+                    ArrowPreference(
+                        title = stringResource(MR.strings.label_settings),
+                        startAction = {
+                            Icon(
+                                imageVector = COUIIcons.DualTone.SettingsGear,
+                                contentDescription = null,
+                                tint = orange,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Head,
+                        onClick = onClickSettings,
+                    )
+                    ArrowPreference(
+                        title = stringResource(MR.strings.label_support_us),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.Support,
+                                contentDescription = null,
+                                tint = red,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Middle,
+                        onClick = onClickSupport,
+                    )
+                    ArrowPreference(
+                        title = stringResource(MR.strings.pref_category_about),
+                        startAction = {
+                            Icon(
+                                imageVector = COUIIcons.DualTone.About,
+                                contentDescription = null,
+                                tint = neutral,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Middle,
+                        onClick = onClickAbout,
+                    )
+                    ArrowPreference(
+                        title = stringResource(MR.strings.label_help),
+                        startAction = {
+                            Icon(
+                                imageVector = CouiMoreIcons.Help,
+                                contentDescription = null,
+                                tint = orange,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        cardListPosition = CardListPosition.Tail,
+                        onClick = { uriHandler.openUri(Constants.URL_HELP) },
+                    )
+                }
             }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_support_us),
-                    icon = MaterialSymbols.RoundedFilled.VolunteerActivism,
-                    onPreferenceClick = onClickSupport,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.pref_category_about),
-                    icon = MaterialSymbols.Rounded.Info,
-                    onPreferenceClick = onClickAbout,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_help),
-                    icon = MaterialSymbols.AutoMirroredRounded.Help,
-                    onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
-                )
-            }
+
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }

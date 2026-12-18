@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,15 +27,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import tachiyomi.presentation.core.components.material.CouiAlertDialog
+import tachiyomi.presentation.core.components.material.Scaffold
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -112,6 +113,10 @@ import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import io.github.suqi8.coui.kmp.blur.LocalBackdrop
+import io.github.suqi8.coui.kmp.blur.isBlurEnabled
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -140,10 +145,11 @@ class ReaderActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
 
     companion object {
-        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?): Intent {
+        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?, pageIndex: Int? = null): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
                 putExtra("chapter", chapterId)
+                pageIndex?.let { putExtra("page_index", it) }
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
         }
@@ -159,9 +165,14 @@ class ReaderActivity : BaseActivity() {
     }
     private var assistUrl: String? = null
 
-    private var menuToggleToast: Toast? = null
-    private var readingModeToast: Toast? = null
+    private var statusPillMessage by mutableStateOf<String?>(null)
+    private var statusPillToken by mutableIntStateOf(0)
     private val displayRefreshHost by lazy { DisplayRefreshHost(readerPreferences) }
+
+    private fun showStatusPill(message: String) {
+        statusPillMessage = message
+        statusPillToken++
+    }
     private val navigationOverlayState = ReaderNavigationOverlayState()
 
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
@@ -252,70 +263,94 @@ class ReaderActivity : BaseActivity() {
             val keyScope = key(keyViewer) { rememberCoroutineScope() }
             val keyEasing = remember(keyViewer) { keyViewer?.let(::ViewerEasing) }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(backgroundColor)
-                    .onPreviewKeyEvent { onKeyEvent(it, keyEasing, keyScope) }
-                    .focusRequester(focusRequester)
-                    .focusable()
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            navigationOverlayState.hide()
-                            if (!isAutoScrolling) return@awaitEachGesture
-                            isAutoScrolling = false
-                            // A touch that stops auto scrolling does only that, not also turn a page or open the menu
-                            down.consume()
-                            do {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                event.changes.forEach { it.consume() }
-                            } while (event.changes.any { it.pressed })
-                        }
-                    }
-                    .then(if (general.keepScreenOn || isAutoScrolling) Modifier.keepScreenOn() else Modifier),
-            ) {
-                ReaderViewer()
-
-                if (isAutoScrolling) {
-                    AutoScroll()
+            LaunchedEffect(statusPillToken) {
+                if (statusPillToken > 0) {
+                    delay(1_800L)
+                    statusPillMessage = null
                 }
-
-                if (isLoadingViewer) {
-                    LoadingScreen()
-                    return@Box
-                }
-
-                ReaderContentOverlay(
-                    brightness = brightness,
-                    color = colorOverlay.takeIf { colorOverlayEnabled },
-                    colorBlendMode = colorOverlayBlendMode,
-                )
-
-                if (!state.menuVisible && showPageNumber) {
-                    ReaderPageIndicator(
-                        currentPage = state.currentPage,
-                        totalPages = state.totalPages,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding(),
-                    )
-                }
-
-                if (flashOnPageChange) {
-                    DisplayRefreshHost(hostState = displayRefreshHost)
-                }
-
-                ReaderNavigationOverlay(state = navigationOverlayState)
-
-                AppBars(state = state)
             }
 
-            if (state.isLoadingAdjacentChapter) {
-                AlertDialog(
-                    onDismissRequest = {},
-                    confirmButton = {},
-                    text = {
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0),
+            ) { _ ->
+                val blurEnabled = isBlurEnabled()
+                val readerBackdrop = rememberLayerBackdrop()
+                val activeBackdrop = readerBackdrop.takeIf { blurEnabled }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onPreviewKeyEvent { onKeyEvent(it, keyEasing, keyScope) }
+                        .focusRequester(focusRequester)
+                        .focusable()
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                navigationOverlayState.hide()
+                                if (!isAutoScrolling) return@awaitEachGesture
+                                isAutoScrolling = false
+                                // A touch that stops auto scrolling does only that, not also turn a page or open the menu
+                                down.consume()
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        }
+                        .then(if (general.keepScreenOn || isAutoScrolling) Modifier.keepScreenOn() else Modifier),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(backgroundColor)
+                            .then(if (blurEnabled) Modifier.layerBackdrop(readerBackdrop) else Modifier),
+                    ) {
+                        ReaderViewer()
+
+                        if (isAutoScrolling) {
+                            AutoScroll()
+                        }
+
+                        if (isLoadingViewer) {
+                            LoadingScreen()
+                        } else {
+                            ReaderContentOverlay(
+                                brightness = brightness,
+                                color = colorOverlay.takeIf { colorOverlayEnabled },
+                                colorBlendMode = colorOverlayBlendMode,
+                            )
+
+                            if (!state.menuVisible && showPageNumber) {
+                                ReaderPageIndicator(
+                                    currentPage = state.currentPage,
+                                    totalPages = state.totalPages,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .navigationBarsPadding(),
+                                )
+                            }
+
+                            if (flashOnPageChange) {
+                                DisplayRefreshHost(hostState = displayRefreshHost)
+                            }
+
+                            ReaderNavigationOverlay(state = navigationOverlayState)
+                        }
+                    }
+
+                    if (!isLoadingViewer) {
+                        CompositionLocalProvider(LocalBackdrop provides activeBackdrop) {
+                            AppBars(state = state)
+                        }
+                    }
+                }
+
+                if (state.isLoadingAdjacentChapter) {
+                    CouiAlertDialog(
+                        onDismissRequest = {},
+                        dismissOnClickOutside = false,
+                        dismissOnBackPress = false,
+                    ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -323,58 +358,56 @@ class ReaderActivity : BaseActivity() {
                             CircularProgressIndicator()
                             Text(stringResource(MR.strings.loading))
                         }
-                    },
-                )
-            }
+                    }
+                }
 
-            val onDismissRequest = viewModel::closeDialog
-            when (val dialog = state.dialog) {
-                is ReaderViewModel.Dialog.Settings -> {
-                    ReaderSettingsDialog(
-                        onDismissRequest = onDismissRequest,
-                        onShowMenus = { setMenuVisibility(true) },
-                        onHideMenus = { setMenuVisibility(false) },
-                        viewModel = settingsViewModel,
-                    )
+                val onDismissRequest = viewModel::closeDialog
+                when (val dialog = state.dialog) {
+                    is ReaderViewModel.Dialog.Settings -> {
+                        ReaderSettingsDialog(
+                            onDismissRequest = onDismissRequest,
+                            onShowMenus = { setMenuVisibility(true) },
+                            onHideMenus = { setMenuVisibility(false) },
+                            viewModel = settingsViewModel,
+                        )
+                    }
+                    is ReaderViewModel.Dialog.ReadingModeSelect -> {
+                        ReadingModeSelectDialog(
+                            onDismissRequest = onDismissRequest,
+                            viewModel = settingsViewModel,
+                            onChange = { stringRes ->
+                                if (!readerPreferences.showReadingMode.get()) {
+                                    showStatusPill(stringResource(stringRes))
+                                }
+                            },
+                        )
+                    }
+                    is ReaderViewModel.Dialog.OrientationModeSelect -> {
+                        OrientationSelectDialog(
+                            onDismissRequest = onDismissRequest,
+                            viewModel = settingsViewModel,
+                            onChange = { stringRes ->
+                                showStatusPill(stringResource(stringRes))
+                            },
+                        )
+                    }
+                    is ReaderViewModel.Dialog.PageActions -> {
+                        ReaderPageActionsDialog(
+                            onDismissRequest = onDismissRequest,
+                            onSetAsCover = viewModel::setAsCover,
+                            onShare = viewModel::shareImage,
+                            onSave = {
+                                if (hasLegacyStoragePermission()) {
+                                    viewModel.saveImage(dialog.page)
+                                } else {
+                                    pageToSave = dialog.page
+                                    requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                                }
+                            },
+                        )
+                    }
+                    null -> {}
                 }
-                is ReaderViewModel.Dialog.ReadingModeSelect -> {
-                    ReadingModeSelectDialog(
-                        onDismissRequest = onDismissRequest,
-                        viewModel = settingsViewModel,
-                        onChange = { stringRes ->
-                            menuToggleToast?.cancel()
-                            if (!readerPreferences.showReadingMode.get()) {
-                                menuToggleToast = toast(stringRes)
-                            }
-                        },
-                    )
-                }
-                is ReaderViewModel.Dialog.OrientationModeSelect -> {
-                    OrientationSelectDialog(
-                        onDismissRequest = onDismissRequest,
-                        viewModel = settingsViewModel,
-                        onChange = { stringRes ->
-                            menuToggleToast?.cancel()
-                            menuToggleToast = toast(stringRes)
-                        },
-                    )
-                }
-                is ReaderViewModel.Dialog.PageActions -> {
-                    ReaderPageActionsDialog(
-                        onDismissRequest = onDismissRequest,
-                        onSetAsCover = viewModel::setAsCover,
-                        onShare = viewModel::shareImage,
-                        onSave = {
-                            if (hasLegacyStoragePermission()) {
-                                viewModel.saveImage(dialog.page)
-                            } else {
-                                pageToSave = dialog.page
-                                requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
-                            }
-                        },
-                    )
-                }
-                null -> {}
             }
         }
 
@@ -453,8 +486,7 @@ class ReaderActivity : BaseActivity() {
     override fun onDestroy() {
         super.onDestroy()
         viewer?.destroy()
-        menuToggleToast?.cancel()
-        readingModeToast?.cancel()
+        statusPillMessage = null
     }
 
     override fun onPause() {
@@ -575,8 +607,7 @@ class ReaderActivity : BaseActivity() {
         } else {
             MR.plurals.auto_flip_interval
         }
-        menuToggleToast?.cancel()
-        menuToggleToast = toast(pluralStringResource(text, interval, interval))
+        showStatusPill(pluralStringResource(text, interval, interval))
     }
 
     /**
@@ -736,7 +767,7 @@ class ReaderActivity : BaseActivity() {
             onAutoScrollSlower = { changeAutoScrollInterval(1) },
 
             readingMode = ReadingMode.fromPreference(
-                viewModel.getMangaReadingMode(resolveDefault = false),
+                viewModel.getMangaReadingMode(resolveDefault = true),
             ),
             onClickReadingMode = viewModel::openReadingModeSelectDialog,
             orientation = ReaderOrientation.fromPreference(
@@ -746,10 +777,10 @@ class ReaderActivity : BaseActivity() {
             cropEnabled = cropEnabled,
             onClickCropBorder = {
                 val enabled = viewModel.toggleCropBorders()
-                menuToggleToast?.cancel()
-                menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
+                showStatusPill(stringResource(if (enabled) MR.strings.on else MR.strings.off))
             },
             onClickSettings = viewModel::openSettingsDialog,
+            statusPillMessage = statusPillMessage,
         )
     }
 
@@ -833,8 +864,7 @@ class ReaderActivity : BaseActivity() {
 
     private fun showReadingModeToast(mode: Int) {
         try {
-            readingModeToast?.cancel()
-            readingModeToast = toast(ReadingMode.fromPreference(mode).stringRes)
+            showStatusPill(stringResource(ReadingMode.fromPreference(mode).stringRes))
         } catch (_: ArrayIndexOutOfBoundsException) {
             logcat(LogPriority.ERROR) { "Unknown reading mode: $mode" }
         }

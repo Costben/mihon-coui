@@ -20,6 +20,7 @@ import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
+import tachiyomi.source.local.io.LocalBook
 
 /**
  * Loader used to retrieve the [PageLoader] for a given chapter.
@@ -54,7 +55,7 @@ class ChapterLoader(
 
                 // If the chapter is partially read, set the starting page to the last the user read
                 // otherwise use the requested page. Before getPages, which starts loading from it.
-                if (!chapter.chapter.read) {
+                if (chapter.requestedPage == 0 && !chapter.chapter.read) {
                     chapter.requestedPage = chapter.chapter.lastPageRead
                 }
 
@@ -101,11 +102,16 @@ class ChapterLoader(
                 downloadManager,
                 downloadProvider,
             )
-            source is LocalSource -> source.getFormat(chapter.chapter.toSChapter()).let { format ->
-                when (format) {
-                    is Format.Directory -> DirectoryPageLoader(format.file)
-                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
-                    is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+            source is LocalSource -> {
+                val localChapter = dbChapter.toSChapter()
+                source.getRemoteBook(localChapter)?.let {
+                    RemoteComicPageLoader(context, it, appScope, chapterCache, canLoadAhead)
+                } ?: source.getFormat(localChapter).let { format ->
+                    when (format) {
+                        is Format.Directory -> DirectoryPageLoader(format.file, LocalBook.isBook(dbChapter.url))
+                        is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
+                        is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+                    }
                 }
             }
             source is HttpSource -> HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {
