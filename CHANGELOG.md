@@ -10,6 +10,15 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [v0.21.3-coui] - 2026-12-18
+### Added
+- Add local and LAN WebDAV / SMB comic browsing, folder favorites, thumbnails, and direct remote archive reading
+- Add ColorOS 17 predictive back gesture support and cover-to-detail shared-element expand transition
+- Restore compatibility with extensions built for extension library 1.4
+
+### Changed
+- Adapt library, details, reader, browse, history, updates, migration, and settings screens to COUI 17 design and interaction guidelines
+
 ## [Unreleased]
 ### Added
 - Add experimental high quality reader renderer (Settings → Advanced → Use high quality renderer) with better image scaling, page transition animations, dual page view and display cutout handling ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3388](https://github.com/mihonapp/mihon/pull/3388))
