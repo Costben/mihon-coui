@@ -221,7 +221,7 @@ fun AboutScreen() {
                     LinkIcon(
                         label = "GitHub",
                         icon = SimpleIcons.Github,
-                        url = "https://github.com/Costben/coui17",
+                        url = "https://github.com/Costben/mihon-coui",
                     )
                 }
             }
